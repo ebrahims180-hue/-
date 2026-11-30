@@ -1,0 +1,3100 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#090d16" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>مدير باقات النت والمشتركين الذكي - نظام التجديد ورسائل التحصيل</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/prop-types@15.8.1/prop-types.min.js"></script>
+  <script src="https://unpkg.com/recharts@2.12.7/umd/Recharts.js"></script>
+  <script src="https://d3js.org/d3.v7.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      font-family: 'Cairo', 'Inter', sans-serif;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+      background-color: #070b14;
+      color: #f1f5f9;
+    }
+    .num-font {
+      font-family: 'Inter', 'Cairo', sans-serif;
+      direction: ltr;
+      display: inline-block;
+    }
+    @keyframes pulse-ring {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.45); }
+      50% { box-shadow: 0 0 0 6px rgba(239, 68, 68, 0); }
+    }
+    .pulse-urgent {
+      animation: pulse-ring 2s infinite;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .sub-name-container,
+    .sub-note-container,
+    #subscribersListContainer h4,
+    #subscribersListContainer h4 span,
+    #homeAllUnpaidContainer .sub-name-container,
+    #homeQuickSearchResults .sub-name-container,
+    #unpaidBroadcastListContainer .sub-name-container {
+      white-space: nowrap !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+      word-break: keep-all !important;
+      overflow-wrap: normal !important;
+      max-width: 100%;
+    }
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: rgba(9, 9, 11, 0.84);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      overflow: hidden;
+    }
+    .modal-content {
+      width: 100%;
+      max-width: 440px;
+      background: #141822;
+      border: 1px solid rgba(240, 201, 109, 0.35);
+      border-radius: 20px;
+      padding: 22px;
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.72);
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .status-dot-wrap {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 16px;
+      height: 16px;
+      border-radius: 9999px;
+      flex-shrink: 0;
+    }
+    .status-dot-core {
+      width: 10px;
+      height: 10px;
+      border-radius: 9999px;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+    }
+    .luxury-input {
+      width: 100%;
+      padding: 14px;
+      margin-bottom: 12px;
+      background: #1D222E;
+      border: 1px solid rgba(255,255,255,0.10);
+      border-radius: 12px;
+      color: #FFFFFF;
+      font-family: 'IBM Plex Sans Arabic', 'Cairo', sans-serif;
+      box-sizing: border-box;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+    .luxury-input:focus {
+      outline: none;
+      border-color: #D4AF37;
+      background: #141417;
+    }
+    .luxury-input::placeholder {
+      color: #9CA3AF;
+    }
+    .luxury-card {
+      background: #18181B;
+      border-radius: 18px;
+      border: none;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+    }
+    .luxury-squircle-btn {
+      background: #141417;
+      border: none;
+      border-radius: 14px;
+      color: #D4AF37;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+    @keyframes wgCriticalPulse {
+      0%, 100% {
+        transform: scale(1);
+        box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.55);
+      }
+      50% {
+        transform: scale(1.05);
+        box-shadow: 0 0 12px 3px rgba(244, 63, 94, 0.45);
+      }
+    }
+    .gb-badge-critical {
+      background: linear-gradient(135deg, #FB7185, #E11D48) !important;
+      color: #FFFFFF !important;
+      border: 1px solid rgba(255, 255, 255, 0.25) !important;
+      animation: wgCriticalPulse 1.7s ease-in-out infinite;
+    }
+    .luxury-squircle-btn:active {
+      transform: scale(0.97);
+    }
+    .gold-gb-pill {
+      background: linear-gradient(135deg, #F3CE68, #C69320);
+      color: #181408;
+      border-radius: 999px;
+      padding: 2px 10px;
+      font-weight: 800;
+      font-size: 11px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: none;
+    }
+    .overdue-summary-bar {
+      background: rgba(244, 63, 94, 0.1);
+      border: none;
+      border-radius: 18px;
+    }
+    .wg-status-pill {
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 1px solid rgba(255,255,255,0.08);
+      background: #141417;
+      color: #D4D4D8;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .wg-status-pill.active-gold {
+      background: rgba(212, 175, 55, 0.22);
+      border-color: #D4AF37;
+      color: #FDE68A;
+    }
+    .wg-status-pill.active-amber {
+      background: rgba(245, 158, 11, 0.2);
+      border-color: #F59E0B;
+      color: #FCD34D;
+    }
+    .wg-status-pill.active-rose {
+      background: rgba(244, 63, 94, 0.24);
+      border-color: #F43F5E;
+      color: #FECDD3;
+    }
+    .wg-calc-key {
+      background: #141417;
+      color: #FAFAFA;
+      border: none;
+      border-radius: 12px;
+      padding: 12px 0;
+      font-weight: 800;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    .wg-calc-key.op {
+      color: #D4AF37;
+    }
+    .wg-calc-key.eq {
+      background: linear-gradient(135deg, #F3CE68, #C69320);
+      color: #181408;
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-32 md:pb-28 bg-[#09090B] text-slate-100 selection:bg-emerald-500 selection:text-white">
+
+  <!-- TOP HEADER APP BAR (Scrolls away smoothly on scroll) -->
+  <header class="relative z-40 bg-[#121216]/95 backdrop-blur-md shadow-xl">
+    <div class="max-w-6xl mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+      
+      <!-- Brand & Title -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-2xl bg-[#141417] flex items-center justify-center shadow-lg shrink-0">
+          <i class="fa-solid fa-wifi text-[#D4AF37] text-lg"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-sm sm:text-base font-black text-white">We Gold</h1>
+            <span class="px-2 py-0.5 text-[10px] font-black rounded-full bg-emerald-500/20 text-emerald-300">متصل</span>
+          </div>
+          <p class="text-[11px] text-slate-400 hidden sm:block">إدارة الخطوط، مواعيد التجديد، وإرسال رسائل التحصيل بضغطة زر</p>
+        </div>
+      </div>
+
+      <!-- Header Action Buttons (Filled Dark Squircles #141417 with Gold #D4AF37 Icons) -->
+      <div class="flex items-center gap-1.5 flex-wrap">
+        <button id="btnOpenCalculatorModal" type="button" onclick="openCalculatorModal()" class="luxury-squircle-btn w-9 h-9 flex items-center justify-center" title="حاسبة الاشتراكات">
+          <i class="fa-solid fa-calculator text-sm"></i>
+        </button>
+
+        <button id="btnOpenMsgSettingsModal" type="button" class="luxury-squircle-btn px-2.5 py-2 text-xs font-bold flex items-center gap-1.5" title="تعديل صيغة الرسالة ورقم فودافون كاش">
+          <i class="fa-solid fa-sliders"></i>
+          <span class="hidden sm:inline">الإعدادات</span>
+        </button>
+
+        <button id="btnOpenUnpaidBroadcastModal" type="button" class="luxury-squircle-btn px-2.5 py-2 text-xs font-bold flex items-center gap-1.5" title="مراسلة جميع غير المسددين">
+          <i class="fa-brands fa-whatsapp text-sm text-emerald-400"></i>
+          <span>تذكير المتأخرين</span>
+          <span id="headerUnpaidCountBadge" class="w-5 h-5 rounded-full bg-rose-500 text-white text-[10px] font-black flex items-center justify-center">9</span>
+        </button>
+
+        <button id="btnOpenWeGoldSubModal" type="button" onclick="openSubscriberModal()" class="luxury-squircle-btn px-2.5 py-2 text-xs font-black flex items-center gap-1.5">
+          <i class="fa-solid fa-id-card text-xs"></i>
+          <span>ملف مشترك</span>
+        </button>
+
+        <button id="btnOpenWeGoldRenewalReport" type="button" onclick="checkMonthlyRenewals()" class="luxury-squircle-btn px-2.5 py-2 text-xs font-black flex items-center gap-1.5">
+          <i class="fa-solid fa-file-invoice-dollar text-rose-400 text-xs"></i>
+          <span>تقرير المتأخرات</span>
+        </button>
+
+        <button id="btnOpenAddSubModal" type="button" class="px-2.5 py-2 rounded-[14px] bg-gradient-to-r from-[#F3CE68] to-[#C69320] text-[#181408] text-xs font-black flex items-center gap-1 shadow transition">
+          <i class="fa-solid fa-user-plus text-xs"></i>
+          <span class="hidden sm:inline">إضافة مشترك</span>
+        </button>
+
+        <button id="btnExportJsonBackup" type="button" class="luxury-squircle-btn px-2.5 py-2 text-xs font-bold flex items-center gap-1" title="تصدير نسخة احتياطية JSON">
+          <i class="fa-solid fa-file-export"></i>
+          <span class="hidden sm:inline">تصدير</span>
+        </button>
+
+        <label for="inputImportJsonFile" class="luxury-squircle-btn px-2.5 py-2 text-xs font-bold flex items-center gap-1 cursor-pointer" title="استيراد نسخة احتياطية JSON">
+          <i class="fa-solid fa-file-import"></i>
+          <span class="hidden sm:inline">استيراد</span>
+          <input id="inputImportJsonFile" type="file" accept=".json,application/json" class="hidden" />
+        </label>
+
+        <button id="btnOpenApkModal" type="button" class="luxury-squircle-btn px-2 py-2 text-xs font-bold flex items-center gap-1" title="تثبيت التطبيق على الموبايل">
+          <i class="fa-brands fa-android text-emerald-400"></i>
+          <span class="hidden md:inline">APK</span>
+        </button>
+
+        <button id="btnResetToDefaults" type="button" class="luxury-squircle-btn w-9 h-9 flex items-center justify-center hover:text-rose-400 text-xs" title="استعادة بيانات الشيت الأصلية">
+          <i class="fa-solid fa-rotate-left"></i>
+        </button>
+      </div>
+
+    </div>
+  </header>
+
+  <!-- COMPACT HOME SEARCH BAR -->
+  <section id="homeCompactSearchSection" class="max-w-6xl mx-auto px-3 sm:px-5 mt-2.5">
+    <div class="relative flex items-center bg-slate-900 border border-slate-800 focus-within:border-indigo-500 rounded-xl px-2.5 py-1.5 transition">
+      <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs ml-2"></i>
+      <input id="homeQuickSearchInput" type="text" placeholder="بحث سريع عن مشترك بالاسم أو الرقم..." class="w-full bg-transparent text-xs font-bold text-white placeholder-slate-400 focus:outline-none" />
+      <button id="btnClearHomeQuickSearch" type="button" class="hidden text-slate-400 hover:text-white text-xs px-1.5">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+    <div id="homeQuickSearchResults" class="hidden mt-1.5 bg-slate-900 border border-indigo-500/40 rounded-xl p-2.5 space-y-1.5"></div>
+  </section>
+
+  <!-- TWO RENEWAL DAY GROUPS ON THE MAIN PAGE: جروب يوم 1 & جروب يوم 16 -->
+  <section class="max-w-6xl mx-auto px-3 sm:px-5 mt-2.5">
+    <div id="renewalDayGroupsContainer" class="grid grid-cols-1 lg:grid-cols-2 gap-3"></div>
+  </section>
+
+  <!-- HOME PAGE: ALL LATE/UNPAID SUBSCRIBERS ACROSS ALL PACKAGES -->
+  <section id="homeAllUnpaidSection" class="max-w-6xl mx-auto px-3 sm:px-5 mt-3">
+    <div id="homeAllUnpaidContainer" class="overdue-summary-bar p-3.5 space-y-3"></div>
+  </section>
+
+  <!-- PACKAGE GROUPS CHARTS -->
+  <section id="packageGroupsSection" class="max-w-6xl mx-auto px-3 sm:px-5 mt-3">
+    <div id="packageGroupsChartsContainer" class="bg-slate-900 p-3.5 rounded-2xl border border-slate-800 space-y-3"></div>
+  </section>
+
+  <!-- SEARCH & FILTER TOOLBAR (SHOWN WHEN GROUP IS OPENED) -->
+  <section id="searchToolbarSection" class="max-w-6xl mx-auto px-3 sm:px-5 mt-3 space-y-2.5 hidden">
+    <div class="bg-slate-900 p-3 rounded-2xl border border-slate-800 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-2.5">
+      <div class="relative flex-1">
+        <i class="fa-solid fa-magnifying-glass absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
+        <input id="searchInput" type="text" placeholder="بحث بالاسم أو رقم الهاتف أو اسم الخط..." class="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl pr-9 pl-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none transition" />
+      </div>
+
+      <div class="flex items-center gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800 shrink-0">
+        <button type="button" data-filter-status="all" class="filter-status-btn px-3 py-1.5 rounded-lg text-xs font-black transition bg-indigo-600 text-white shadow">
+          الكل (<span id="countFilterAll">51</span>)
+        </button>
+        <button type="button" data-filter-status="unpaid" class="filter-status-btn px-3 py-1.5 rounded-lg text-xs font-black text-rose-300 hover:bg-slate-900 transition flex items-center gap-1">
+          <i class="fa-solid fa-clock-rotate-left text-[10px]"></i>
+          <span>لم يدفعوا (<span id="countFilterUnpaid">9</span>)</span>
+        </button>
+        <button type="button" data-filter-status="paid" class="filter-status-btn px-3 py-1.5 rounded-lg text-xs font-black text-slate-300 hover:bg-slate-900 transition flex items-center gap-1">
+          <i class="fa-solid fa-check text-[10px] text-emerald-400"></i>
+          <span>تم الدفع (<span id="countFilterPaid">42</span>)</span>
+        </button>
+      </div>
+    </div>
+    <div id="groupSortBarContainer" class="bg-[#141417] p-2 rounded-2xl flex items-center gap-1.5 overflow-x-auto text-[11px]"></div>
+  </section>
+
+  <!-- SUBSCRIBERS LIST SECTION (SHOWN WHEN GROUP IS OPENED) -->
+  <main id="mainSubscribersSection" class="max-w-6xl mx-auto px-3 sm:px-5 mt-3 space-y-4 hidden">
+    <div class="flex items-center justify-between text-xs text-slate-400">
+      <span id="resultsCountLabel">عرض 51 مشترك</span>
+      <div class="flex items-center gap-2">
+        <button id="btnCopyUnpaidList" type="button" class="text-slate-400 hover:text-emerald-400 text-xs font-bold transition flex items-center gap-1">
+          <i class="fa-regular fa-copy"></i>
+          <span>نسخ كشف المتأخرين</span>
+        </button>
+      </div>
+    </div>
+
+    <div id="subscribersListContainer" class="space-y-4"></div>
+  </main>
+
+  <!-- MODALS -->
+  <div id="msgSettingsModal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full p-4 sm:p-5 space-y-4 shadow-2xl max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center">
+            <i class="fa-solid fa-sliders text-lg"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-black text-white">إعدادات رسائل التحصيل والكاش</h3>
+            <p class="text-[11px] text-slate-400">تخصيص نص الرسالة وأرقام فودافون كاش / إنستاباي</p>
+          </div>
+        </div>
+        <button id="btnCloseMsgSettingsModal" type="button" class="text-slate-400 hover:text-white p-1">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <div class="space-y-3.5 text-xs text-slate-300">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 bg-slate-950 p-3 rounded-xl border border-slate-800">
+          <div>
+            <label for="inputCashNumber" class="block font-bold text-amber-300 mb-1">رقم فودافون كاش / المحفظة:</label>
+            <input id="inputCashNumber" type="text" value="01558812534" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-xs font-bold text-white num-font focus:outline-none focus:border-amber-400" />
+          </div>
+          <div>
+            <label for="inputCashOwnerName" class="block font-bold text-slate-300 mb-1">اسم الحساب / إنستاباي (اختياري):</label>
+            <input id="inputCashOwnerName" type="text" placeholder="مثال: فودافون كاش / Instapay" value="فودافون كاش أو إنستاباي" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-amber-400" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-bold text-slate-300 mb-1">قوالب رسائل جاهزة:</label>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button type="button" id="btnTplReminder" class="px-2 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-bold border border-slate-700">تذكير بالميعاد 📅</button>
+            <button type="button" id="btnTplUrgent" class="px-2 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-rose-300 text-[11px] font-bold border border-slate-700">تنبيه متأخر ⚠️</button>
+            <button type="button" id="btnTplThanks" class="px-2 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-300 text-[11px] font-bold border border-slate-700">شكر وتأكيد دفع ✅</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label for="textareaMsgTemplate" class="font-bold text-amber-300">نص الرسالة التي ستصل للمشترك على الواتساب:</label>
+            <span class="text-[10px] text-slate-400">يدعم الرموز التلقائية</span>
+          </div>
+          <textarea id="textareaMsgTemplate" rows="5" class="w-full bg-slate-950 border border-slate-700 focus:border-amber-400 rounded-xl p-3 text-xs text-white leading-relaxed focus:outline-none"></textarea>
+          <div class="mt-1 flex flex-wrap gap-1 text-[10px] text-slate-400">
+            <span>الرموز المتاحة:</span>
+            <code class="px-1 bg-slate-800 rounded text-amber-300">{الاسم}</code>
+            <code class="px-1 bg-slate-800 rounded text-amber-300">{الجيجات}</code>
+            <code class="px-1 bg-slate-800 rounded text-amber-300">{المبلغ}</code>
+            <code class="px-1 bg-slate-800 rounded text-amber-300">{ميعاد_التجديد}</code>
+            <code class="px-1 bg-slate-800 rounded text-amber-300">{رقم_الكاش}</code>
+          </div>
+        </div>
+
+        <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-1">
+          <span class="text-[10px] text-slate-400 font-bold block"><i class="fa-brands fa-whatsapp text-emerald-400 ml-1"></i>معاينة شكل الرسالة:</span>
+          <p id="msgLivePreview" class="text-xs text-emerald-200/90 whitespace-pre-line leading-relaxed bg-slate-900/80 p-2.5 rounded-lg border border-slate-800"></p>
+        </div>
+
+        <!-- قولنا كلمه حلوه مع أيقونة واتساب للرقم 01201395343 -->
+        <div class="p-3.5 rounded-xl bg-emerald-950/30 border border-emerald-500/30 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
+              <i class="fa-brands fa-whatsapp text-lg"></i>
+            </div>
+            <div>
+              <h4 class="font-black text-white text-xs">قولنا كلمه حلوه</h4>
+              <p class="text-[10px] text-slate-400">راسل مصمم التطبيق إبراهيم صبحي عبر الواتساب</p>
+            </div>
+          </div>
+          <a href="https://wa.me/201201395343?text=%Dالسلام%20عليكم%20مهندس%20إبراهيم،%20أعجبني%20تطبيق%20We%20Gold%20جداً" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black shadow transition flex items-center gap-1.5 shrink-0">
+            <i class="fa-brands fa-whatsapp"></i>
+            <span>راسلنا الآن</span>
+          </a>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-800">
+        <button id="btnSaveMsgSettings" type="button" class="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black shadow transition">
+          حفظ الإعدادات
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="unpaidBroadcastModal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-xl w-full p-4 sm:p-5 space-y-4 shadow-2xl max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-rose-500/20 text-rose-400 flex items-center justify-center">
+            <i class="fa-brands fa-whatsapp text-lg"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-black text-white">قائمة المشتركين المتأخرين عن الدفع</h3>
+            <p class="text-[11px] text-slate-400">إرسال تذكير واتساب فردي لكل مشترك بنقرة واحدة</p>
+          </div>
+        </div>
+        <button id="btnCloseUnpaidModal" type="button" class="text-slate-400 hover:text-white p-1">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <div class="space-y-2.5 text-xs" id="unpaidBroadcastListContainer"></div>
+
+      <div class="flex items-center justify-between pt-3 border-t border-slate-800 text-xs">
+        <span class="text-slate-400">إجمالي المتأخرات: <strong id="unpaidModalTotalAmt" class="text-rose-400 num-font">2,820 ج.م</strong></span>
+        <button id="btnCopyUnpaidTextModal" type="button" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold border border-slate-700 transition">
+          <i class="fa-regular fa-copy ml-1"></i>نسخ كشف الأسماء
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="subFormModal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-4 sm:p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <h3 id="subFormTitle" class="text-base font-black text-white">إضافة مشترك جديد</h3>
+        <button id="btnCloseSubFormModal" type="button" class="text-slate-400 hover:text-white p-1">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <form id="subForm" class="space-y-3 text-xs">
+        <input type="hidden" id="subFormId" value="" />
+        <div>
+          <label for="subFormName" class="block font-bold text-slate-300 mb-1">اسم المشترك:</label>
+          <input id="subFormName" type="text" required placeholder="مثال: أحمد علي" class="w-full bg-slate-950 border border-slate-700 focus:border-indigo-500 rounded-xl px-3 py-2 text-xs text-white focus:outline-none" />
+        </div>
+        <div>
+          <label for="subFormSubscriptionNumber" class="block font-bold text-slate-300 mb-1">رقم الاشتراك:</label>
+          <input id="subFormSubscriptionNumber" type="tel" placeholder="مثال: 015xxxxxxxx" class="w-full bg-slate-950 border border-slate-700 focus:border-indigo-500 rounded-xl px-3 py-2 text-xs text-white num-font focus:outline-none" />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label for="subFormPhone" class="block font-bold text-slate-300 mb-1">رقم التواصل (اتصال / واتساب):</label>
+            <input id="subFormPhone" type="tel" placeholder="01xxxxxxxxx" class="w-full bg-slate-950 border border-slate-700 focus:border-indigo-500 rounded-xl px-3 py-2 text-xs text-white num-font focus:outline-none" />
+          </div>
+          <div>
+            <label for="subFormGroup" class="block font-bold text-slate-300 mb-1">الخط / الراوتر:</label>
+            <select id="subFormGroup" class="w-full bg-slate-950 border border-slate-700 focus:border-indigo-500 rounded-xl px-2.5 py-2 text-xs text-white focus:outline-none"></select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label for="subFormQuota" class="block font-bold text-slate-300 mb-1">سعة الباقة (جيجا):</label>
+            <input id="subFormQuota" type="number" required min="1" value="30" class="w-full bg-slate-950 border border-slate-700 focus:border-indigo-500 rounded-xl px-3 py-2 text-xs text-white num-font focus:outline-none" />
+          </div>
+          <div>
+            <label for="subFormPrice" class="block font-bold text-slate-300 mb-1">المبلغ المطلوب (ج.م):</label>
+            <input id="subFormPrice" type="number" required min="1" value="310" class="w-full bg-slate-950 border border-slate-700 focus:border-indigo-500 rounded-xl px-3 py-2 text-xs text-white num-font focus:outline-none" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label for="subFormRenewalDay" class="block font-bold text-slate-300 mb-1">ميعاد التجديد في الشهر:</label>
+            <select id="subFormRenewalDay" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-white">
+              <option value="1">يوم 1 من الشهر</option>
+              <option value="16">يوم 16 من الشهر</option>
+            </select>
+          </div>
+          <div>
+            <label for="subFormPaid" class="block font-bold text-slate-300 mb-1">حالة السداد:</label>
+            <select id="subFormPaid" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-white">
+              <option value="true">تم الدفع ✅</option>
+              <option value="false">لم يدفع بعد ❌</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label for="subFormNotes" class="block font-bold text-slate-300 mb-1">ملاحظات إضافية (اختياري):</label>
+          <input id="subFormNotes" type="text" placeholder="مثلاً: هيطلع الشهر الجاي / راوتر دارك" class="w-full bg-slate-950 border border-slate-700 focus:border-indigo-500 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none" />
+        </div>
+        <div>
+          <label for="subFormLabelColor" class="block font-bold text-indigo-300 mb-1">تصنيف المشترك باللون (حسب الباقة أو الأولوية):</label>
+          <select id="subFormLabelColor" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-white font-bold">
+            <option value="none">⚪ بدون تصنيف</option>
+            <option value="vip">🟡 أولوية VIP (ذهبي)</option>
+            <option value="high_speed">🟣 باقة عالية (بنفسجي)</option>
+            <option value="regular">🔵 باقة أساسية (سماوي)</option>
+            <option value="urgent">🔴 مستعجل / متابعة عاجلة (أحمر)</option>
+            <option value="custom">🟢 مميز / خاص (أخضر)</option>
+          </select>
+        </div>
+        <div class="p-3 rounded-xl bg-amber-950/25 border border-amber-500/40 space-y-2">
+          <div class="flex items-center justify-between">
+            <label for="subFormReminder48h" class="flex items-center gap-2 cursor-pointer">
+              <input id="subFormReminder48h" type="checkbox" class="w-4 h-4 accent-amber-500 rounded" />
+              <span class="font-black text-amber-300 text-xs">🔔 جدولة تذكير قبل التجديد بـ 48 ساعة</span>
+            </label>
+            <button type="button" id="btnTestSubReminderNow" class="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 text-[10px] font-bold">
+              تجربة الإشعار الآن
+            </button>
+          </div>
+          <p class="text-[10px] text-slate-400">سيقوم التطبيق بإرسال إشعار دفع محلي لتنبيهك قبل موعد تجديد المشترك بـ 48 ساعة.</p>
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-800">
+          <button type="button" id="btnCancelSubForm" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold transition">إلغاء</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-black shadow transition">حفظ المشترك</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="lineFormModal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-4 sm:p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-xl bg-indigo-500/20 text-indigo-400 flex items-center justify-center">
+            <i class="fa-solid fa-router text-sm"></i>
+          </div>
+          <div>
+            <h3 id="lineFormTitle" class="text-base font-black text-white">تعديل بيانات الخط الأساسي</h3>
+            <p class="text-[11px] text-slate-400">تعديل سعة الجيجابايت، وسعر/تكلفة الباقة الأساسية</p>
+          </div>
+        </div>
+        <button id="btnCloseLineFormModal" type="button" class="text-slate-400 hover:text-white p-1">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <form id="lineForm" class="space-y-3.5 text-xs">
+        <input type="hidden" id="lineFormId" value="" />
+        <div>
+          <label for="lineFormName" class="block font-bold text-slate-300 mb-1">اسم أو رقم الخط:</label>
+          <input id="lineFormName" type="text" required placeholder="مثال: خط 01288092253" class="w-full bg-slate-950 border border-slate-700 focus:border-indigo-500 rounded-xl px-3 py-2 text-xs text-white focus:outline-none font-bold" />
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="bg-slate-950 p-2.5 rounded-xl border border-indigo-500/30">
+            <label for="lineFormQuota" class="block font-black text-indigo-300 mb-1">سعة الخط الأساسي (جيجا):</label>
+            <div class="relative">
+              <input id="lineFormQuota" type="number" required min="1" step="1" placeholder="165" class="w-full bg-slate-900 border border-slate-700 focus:border-indigo-500 rounded-lg px-2.5 py-1.5 text-sm font-black text-white num-font focus:outline-none pr-8" />
+              <span class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500 font-bold text-[10px]">GB</span>
+            </div>
+            <span class="text-[10px] text-slate-400 mt-1 block">إجمالي باقة الراوتر</span>
+          </div>
+          <div class="bg-slate-950 p-2.5 rounded-xl border border-amber-500/30">
+            <label for="lineFormCost" class="block font-black text-amber-300 mb-1">سعر / تكلفة الخط (ج.م):</label>
+            <div class="relative">
+              <input id="lineFormCost" type="number" required min="0" step="1" placeholder="1860" class="w-full bg-slate-900 border border-slate-700 focus:border-amber-500 rounded-lg px-2.5 py-1.5 text-sm font-black text-white num-font focus:outline-none pr-8" />
+              <span class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500 font-bold text-[10px]">ج.م</span>
+            </div>
+            <span class="text-[10px] text-slate-400 mt-1 block">قيمة فاتورة الخط الأساسية</span>
+          </div>
+        </div>
+        <div>
+          <label for="lineFormRenewalDay" class="block font-bold text-slate-300 mb-1">ميعاد تجديد الخط في الشهر:</label>
+          <select id="lineFormRenewalDay" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white font-bold focus:outline-none focus:border-indigo-500">
+            <option value="1">يوم 1 من الشهر</option>
+            <option value="16">يوم 16 من الشهر</option>
+            <option value="10">يوم 10 من الشهر</option>
+            <option value="20">يوم 20 من الشهر</option>
+            <option value="25">يوم 25 من الشهر</option>
+          </select>
+        </div>
+        <div id="lineEditStatsBox" class="p-3 rounded-xl bg-slate-950 border border-slate-800 text-[11px] space-y-1 text-slate-300"></div>
+        <div class="flex items-center justify-between pt-3 border-t border-slate-800">
+          <button type="button" id="btnDeleteLineFromModal" class="px-3 py-1.5 rounded-xl bg-rose-600/20 hover:bg-rose-600/30 text-rose-300 border border-rose-500/30 text-xs font-bold transition flex items-center gap-1">
+            <i class="fa-solid fa-trash-can text-xs"></i>
+            <span>حذف الخط</span>
+          </button>
+          <div class="flex items-center gap-2">
+            <button type="button" id="btnCancelLineForm" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold transition">إلغاء</button>
+            <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-black shadow transition">حفظ التعديلات</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-sm w-full p-4 space-y-3 shadow-2xl text-center">
+      <div class="w-10 h-10 rounded-full bg-rose-500/20 text-rose-400 mx-auto flex items-center justify-center">
+        <i class="fa-solid fa-triangle-exclamation text-lg"></i>
+      </div>
+      <h4 id="confirmModalTitle" class="text-sm font-black text-white">تأكيد الإجراء</h4>
+      <p id="confirmModalMessage" class="text-xs text-slate-300">هل أنت متأكد من تنفيذ هذا الإجراء؟</p>
+      <div class="flex items-center justify-center gap-2 pt-2">
+        <button id="btnConfirmCancel" type="button" class="px-4 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold transition">إلغاء</button>
+        <button id="btnConfirmOk" type="button" class="px-5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-black shadow transition">تأكيد</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- WHATSAPP CUSTOM PHONE MODAL -->
+  <div id="whatsappCustomPhoneModal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-slate-900 border border-emerald-500/50 rounded-2xl max-w-md w-full p-4 sm:p-5 space-y-3.5 shadow-2xl text-xs">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center">
+            <i class="fa-brands fa-whatsapp text-base"></i>
+          </div>
+          <div>
+            <h3 class="text-sm font-black text-white">إرسال واتساب إلى: <span id="waModalSubName" class="text-emerald-300"></span></h3>
+            <p class="text-[10px] text-slate-400">يمكنك تعديل أو تغيير رقم الهاتف قبل الإرسال على واتساب</p>
+          </div>
+        </div>
+        <button id="btnCloseWaModal" type="button" class="text-slate-400 hover:text-white p-1">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <div class="p-3 rounded-xl bg-slate-950 border border-emerald-500/30 space-y-2">
+        <label for="waModalPhoneInput" class="block font-black text-emerald-300">رقم الهاتف المرسل إليه على الواتساب:</label>
+        <input id="waModalPhoneInput" type="tel" class="w-full bg-slate-900 border border-slate-700 focus:border-emerald-500 rounded-xl px-3 py-2 text-xs text-white num-font focus:outline-none font-bold" placeholder="01xxxxxxxxx" />
+        <label class="flex items-center gap-2 cursor-pointer text-[11px] text-amber-300 font-bold pt-1">
+          <input id="waModalSavePhoneChk" type="checkbox" class="w-4 h-4 accent-emerald-500 rounded" />
+          <span>حفظ هذا الرقم الجديد كرقم أساسي للمشترك</span>
+        </label>
+      </div>
+
+      <div>
+        <label for="waModalMsgInput" class="block font-bold text-slate-300 mb-1">نص الرسالة:</label>
+        <textarea id="waModalMsgInput" rows="4" class="w-full bg-slate-950 border border-slate-700 focus:border-indigo-500 rounded-xl p-2.5 text-xs text-white focus:outline-none"></textarea>
+      </div>
+
+      <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-800">
+        <button type="button" id="btnCancelWaModal" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold">إلغاء</button>
+        <button type="button" id="btnConfirmSendWaModal" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black shadow flex items-center gap-1.5">
+          <i class="fa-brands fa-whatsapp text-sm"></i>
+          <span>إرسال عبر واتساب الآن</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="apkGuideModal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center">
+            <i class="fa-brands fa-android text-xl"></i>
+          </div>
+          <h3 class="text-base font-black text-white">تثبيت واستخراج ملف APK للأندرويد</h3>
+        </div>
+        <button id="btnCloseApkModal" type="button" class="text-slate-400 hover:text-white p-1">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <div class="space-y-3 text-xs text-slate-300 leading-relaxed">
+        <div class="p-3.5 rounded-xl bg-emerald-950/70 border border-emerald-400 space-y-2.5">
+          <h4 class="font-black text-emerald-300"><i class="fa-solid fa-download ml-1"></i>تحميل ملف الـ APK مباشرة على الموبايل:</h4>
+          <p>اضغط على الزر الأخضر بالأسفل لحفظ ملف <strong>NetSubscribersManager.apk</strong> مباشرة في مجلد <strong>التنزيلات (Downloads)</strong> على هاتفك فوراً:</p>
+          <div class="flex flex-wrap gap-2 pt-1">
+            <button id="btnDirectDownloadApkNow" type="button" class="flex-1 py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs shadow flex items-center justify-center gap-1.5 transition">
+              <i class="fa-brands fa-android text-sm"></i>
+              <span>تحميل APK للموبايل الآن</span>
+            </button>
+            <button id="btnDirectShareApkDrive" type="button" class="py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-black text-xs shadow flex items-center justify-center gap-1.5 transition">
+              <i class="fa-brands fa-google-drive text-sm"></i>
+              <span>رفع لـ Drive</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="p-3 rounded-xl bg-emerald-950/50 border border-emerald-500/30">
+          <h4 class="font-black text-emerald-300 mb-1"><i class="fa-solid fa-bolt ml-1"></i>استخراج APK مباشرة من AI Studio:</h4>
+          <p>اضغط على قائمة الإعدادات / التصدير في أعلى المنصة واختر <strong>Generate APK</strong> أو قم بتحميل المشروع كملف <strong>ZIP</strong> لفتحه مباشرة في Android Studio.</p>
+        </div>
+
+        <div class="p-3 rounded-xl bg-indigo-950/50 border border-indigo-500/30">
+          <h4 class="font-black text-indigo-300 mb-1"><i class="fa-solid fa-box-open ml-1"></i>البناء والتوقيع في Android Studio:</h4>
+          <p>من القائمة العلوية اختر <strong>Build &gt; Generate Signed Bundle / APK</strong>، ثم اختر <strong>APK</strong>، أنشئ ملف مفتاح التوقيع <strong>Keystore (.jks)</strong> واختر <strong>release</strong> لإصدار ملف الـ APK النهائي.</p>
+        </div>
+      </div>
+
+      <div class="flex justify-end pt-2 border-t border-slate-800">
+        <button id="btnCloseApkModalBottom" type="button" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition">
+          إغلاق
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="fixed bottom-6 left-4 z-50 space-y-2 pointer-events-none"></div>
+
+  <!-- نافذة ملف المشترك الفاخرة (مطابقة للصورة المرجعية ومفعلة لكل المشتركين) -->
+  <div id="subscriberProfileModal" class="modal-overlay" style="display: none;">
+    <div class="modal-content" style="background: #1A1A20; border: 1px solid rgba(212, 175, 55, 0.58); border-radius: 24px; padding: 18px; max-width: 400px;">
+      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px;">
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <h3 id="wgProfileModalTitle" style="color: #D4AF37; margin: 0; font-weight: 900; font-size: 19px;">ملف المشترك</h3>
+          <span style="color: #D4AF37; font-size: 16px;"><i class="fa-solid fa-pen"></i></span>
+        </div>
+        <button type="button" onclick="closeModal('subscriberProfileModal')" aria-label="إغلاق" style="width: 34px; height: 34px; border-radius: 50%; background: transparent; color: #94A3B8; border: none; font-size: 18px; cursor: pointer;">✕</button>
+      </div>
+
+      <input type="hidden" id="wgEditingAppSubId" value="" />
+
+      <div style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px;">
+        <div style="display: flex; align-items: center; gap: 12px; background: #141418; border: 1px solid rgba(255,255,255,0.14); border-radius: 14px; padding: 9px 14px;">
+          <i class="fa-regular fa-user" style="color: #D4AF37; font-size: 18px; width: 22px; text-align: center;"></i>
+          <div style="flex: 1;">
+            <div style="font-size: 11px; color: #94A3B8; font-weight: 600;">اسم المشترك</div>
+            <input type="text" id="subName" placeholder="مثال: كريم أشرف" style="width: 100%; background: transparent; border: none; outline: none; color: #FAFAFA; font-size: 15px; font-weight: 800; padding: 2px 0;">
+          </div>
+        </div>
+
+        <div style="display: flex; align-items: center; gap: 12px; background: #141418; border: 1px solid rgba(255,255,255,0.14); border-radius: 14px; padding: 9px 14px;">
+          <i class="fa-regular fa-credit-card" style="color: #D4AF37; font-size: 18px; width: 22px; text-align: center;"></i>
+          <div style="flex: 1;">
+            <div style="font-size: 11px; color: #94A3B8; font-weight: 600;">رقم الاشتراك</div>
+            <input type="text" id="subNumber" placeholder="01552423491" style="width: 100%; background: transparent; border: none; outline: none; color: #FAFAFA; font-size: 15px; font-weight: 800; padding: 2px 0;">
+          </div>
+        </div>
+
+        <div style="display: flex; align-items: center; gap: 12px; background: #141418; border: 1px solid rgba(255,255,255,0.14); border-radius: 14px; padding: 9px 14px;">
+          <button type="button" onclick="toggleWeGoldQuickDays()" title="اختيار يوم التجديد" style="background: transparent; border: none; color: #D4AF37; font-size: 18px; width: 22px; text-align: center; cursor: pointer; padding: 0;">
+            <i class="fa-regular fa-calendar"></i>
+          </button>
+          <div style="flex: 1;">
+            <div style="font-size: 11px; color: #94A3B8; font-weight: 600;">ميعاد التجديد</div>
+            <input type="text" id="subDate" placeholder="يوم 16 من كل شهر" style="width: 100%; background: transparent; border: none; outline: none; color: #FAFAFA; font-size: 15px; font-weight: 800; padding: 2px 0;">
+          </div>
+        </div>
+
+        <div id="wgQuickRenewalDaysRow" style="display: none; gap: 8px;">
+          <button type="button" onclick="setWeGoldRenewalDayQuick(1)" style="flex: 1; background: #141418; color: #F3CE68; border: 1px solid rgba(212,175,55,0.35); border-radius: 10px; padding: 7px; font-size: 11px; font-weight: 800; cursor: pointer;">يوم 1 من كل شهر</button>
+          <button type="button" onclick="setWeGoldRenewalDayQuick(16)" style="flex: 1; background: #141418; color: #F3CE68; border: 1px solid rgba(212,175,55,0.35); border-radius: 10px; padding: 7px; font-size: 11px; font-weight: 800; cursor: pointer;">يوم 16 من كل شهر</button>
+        </div>
+
+        <div style="display: flex; align-items: center; gap: 12px; background: #141418; border: 1px solid rgba(255,255,255,0.14); border-radius: 14px; padding: 9px 14px;">
+          <i class="fa-solid fa-phone" style="color: #D4AF37; font-size: 16px; width: 22px; text-align: center;"></i>
+          <div style="flex: 1;">
+            <div style="font-size: 11px; color: #94A3B8; font-weight: 600;">رقم الواتساب / الاتصال</div>
+            <input type="tel" id="subWhatsapp" placeholder="01012345678" style="width: 100%; background: transparent; border: none; outline: none; color: #FAFAFA; font-size: 15px; font-weight: 800; padding: 2px 0;">
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-bottom: 10px;">
+        <div style="font-size: 11px; color: #94A3B8; font-weight: 700; margin-bottom: 6px;">لون خلفية الكرت والتصنيف</div>
+        <div style="display: flex; gap: 8px;">
+          <button type="button" id="wgCardLabelNone" onclick="setWeGoldCardLabel('none')" style="flex: 1; padding: 8px 6px; border-radius: 11px; font-size: 11px; font-weight: 800; cursor: pointer; background: #141418; color: #CBD5E1; border: 1px solid rgba(255,255,255,0.1);">عادي</button>
+          <button type="button" id="wgCardLabelVip" onclick="setWeGoldCardLabel('vip')" style="flex: 1; padding: 8px 6px; border-radius: 11px; font-size: 11px; font-weight: 800; cursor: pointer; background: #141418; color: #F3CE68; border: 1px solid rgba(255,255,255,0.1);">★ VIP</button>
+          <button type="button" id="wgCardLabelUrgent" onclick="setWeGoldCardLabel('urgent')" style="flex: 1; padding: 8px 6px; border-radius: 11px; font-size: 11px; font-weight: 800; cursor: pointer; background: #141418; color: #FDA4AF; border: 1px solid rgba(255,255,255,0.1);">⚡ مستعجل</button>
+        </div>
+      </div>
+
+      <button type="button" onclick="toggleWeGoldAdvanced()" style="width: 100%; display: flex; align-items: center; justify-content: space-between; background: #141418; border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 9px 12px; color: #CBD5E1; font-size: 11px; font-weight: 700; margin-bottom: 10px; cursor: pointer;">
+        <span id="wgAdvancedSummaryText">حالة السداد والباقة: منتظم • 350 ج.م</span>
+        <i id="wgAdvancedChevron" class="fa-solid fa-chevron-down" style="color: #D4AF37;"></i>
+      </button>
+
+      <div id="wgAdvancedSection" style="display: none; margin-bottom: 12px;">
+        <div style="margin-bottom: 10px;">
+          <div style="color: #D4AF37; font-size: 12px; font-weight: 700; margin-bottom: 6px;">حالة السداد والتأخير</div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button type="button" id="wgStatusPill0" class="wg-status-pill active-gold" onclick="setWeGoldOverdueStatus(0)">منتظم</button>
+            <button type="button" id="wgStatusPill1" class="wg-status-pill" onclick="setWeGoldOverdueStatus(1)">متأخر شهر</button>
+            <button type="button" id="wgStatusPill2" class="wg-status-pill" onclick="setWeGoldOverdueStatus(2)">متأخر شهرين</button>
+          </div>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+          <div style="display: flex; align-items: center; justify-content: space-between; background: #141418; padding: 9px 12px; border-radius: 12px;">
+            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; color: #FAFAFA; font-size: 13px; font-weight: 700;">
+              <input type="checkbox" id="wgIncludeBaseChk" checked onchange="recalcWeGoldProfileTotal()" style="accent-color: #D4AF37; width: 16px; height: 16px;">
+              <span>الباقة الأساسية</span>
+            </label>
+            <input type="number" id="wgBasePriceInput" value="350" oninput="recalcWeGoldProfileTotal()" style="width: 90px; background: #1A1A20; color: #FAFAFA; border: 1px solid rgba(255,255,255,0.08); border-radius: 8px; padding: 5px 8px; text-align: center; font-weight: 800; font-size: 13px;">
+          </div>
+          <div style="display: flex; align-items: center; justify-content: space-between; background: #141418; padding: 9px 12px; border-radius: 12px;">
+            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; color: #FAFAFA; font-size: 13px; font-weight: 700;">
+              <input type="checkbox" id="wgIncludeExtraChk" onchange="recalcWeGoldProfileTotal()" style="accent-color: #D4AF37; width: 16px; height: 16px;">
+              <span>باقة إضافية</span>
+            </label>
+            <input type="number" id="wgExtraPriceInput" value="120" oninput="recalcWeGoldProfileTotal()" style="width: 90px; background: #1A1A20; color: #FAFAFA; border: 1px solid rgba(255,255,255,0.08); border-radius: 8px; padding: 5px 8px; text-align: center; font-weight: 800; font-size: 13px;">
+          </div>
+        </div>
+        <span id="wgPackageSummaryBadge" style="display: none;">الباقة الأساسية</span>
+        <div id="wgTotalDueBox" style="display: none;">إجمالي المستحق: 350 ج.م</div>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 9px;">
+        <button type="button" onclick="saveSubscriberProfile()" style="width: 100%; background: linear-gradient(135deg, #F3CE68, #C69320); color: #181408; border: none; padding: 13px; border-radius: 14px; font-size: 15px; font-weight: 900; cursor: pointer;">✓ حفظ البيانات</button>
+        <button type="button" onclick="sendWeGoldProfileWhatsApp()" style="width: 100%; background: #009668; color: #fff; border: none; padding: 13px; border-radius: 14px; font-size: 15px; font-weight: 800; cursor: pointer;"><i class="fa-brands fa-whatsapp"></i> مراسلة واتساب</button>
+        <button type="button" onclick="closeModal('subscriberProfileModal')" style="width: 100%; background: #23232A; color: #CBD5E1; border: 1px solid rgba(255,255,255,0.12); padding: 12px; border-radius: 14px; font-size: 14px; font-weight: 700; cursor: pointer;">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة تقرير المتأخرات والتجديد التلقائي (الصورة 3) -->
+  <div id="renewalReportModal" class="modal-overlay" style="display: none;">
+    <div class="modal-content" style="max-width: 500px; background: #121216; border: 1px solid rgba(212, 175, 55, 0.25); border-radius: 22px;">
+      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px;">
+        <button type="button" onclick="closeModal('renewalReportModal')" aria-label="إغلاق" style="width: 34px; height: 34px; border-radius: 50%; background: #27272A; color: #FAFAFA; border: none; font-size: 16px; cursor: pointer;">✕</button>
+        <h3 style="color: #FAFAFA; margin: 0; font-weight: 800; font-size: 18px;">تقرير التجديد والمتأخرات</h3>
+      </div>
+
+      <div id="wgRenewalSummaryBadge" style="background: linear-gradient(135deg, #F3CE68, #C69320); color: #181408; border-radius: 12px; padding: 10px 14px; text-align: center; font-weight: 900; font-size: 14px; margin-bottom: 14px;">
+        إجمالي المتأخرين: 0 مشترك • 0 ج.م
+      </div>
+
+      <div id="overdueListContainer" style="max-height: 300px; overflow-y: auto; margin-bottom: 16px; display: flex; flex-direction: column; gap: 10px;">
+        <!-- سيتم حقن قائمة المشتركين المتأخرين هنا بواسطة جافاسكربت -->
+      </div>
+
+      <button type="button" onclick="confirmMonthlyRenewal()" style="width: 100%; background: linear-gradient(135deg, #F3CE68, #C69320); color: #181408; border: none; padding: 14px; border-radius: 12px; font-weight: 900; font-size: 15px; cursor: pointer;">✓ تأكيد تجديد الشهر للجميع</button>
+      <button type="button" onclick="closeModal('renewalReportModal')" style="width: 100%; background: #18181B; color: #A1A1AA; border: none; padding: 11px; border-radius: 12px; font-weight: 700; margin-top: 8px; cursor: pointer;">تأجيل</button>
+    </div>
+  </div>
+
+  <!-- نافذة حاسبة الاشتراكات العائمة (الصورة 4) -->
+  <div id="calculatorModal" class="modal-overlay" style="display: none;">
+    <div class="modal-content" style="max-width: 460px; background: #121216; border: 1px solid rgba(212, 175, 55, 0.25); border-radius: 22px;">
+      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px;">
+        <button type="button" onclick="closeModal('calculatorModal')" aria-label="إغلاق" style="width: 34px; height: 34px; border-radius: 50%; background: #27272A; color: #FAFAFA; border: none; font-size: 16px; cursor: pointer;">✕</button>
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <h3 style="color: #FAFAFA; margin: 0; font-weight: 800; font-size: 17px;">حاسبة الاشتراكات</h3>
+          <span style="color: #D4AF37; font-size: 16px;"><i class="fa-solid fa-calculator"></i></span>
+        </div>
+      </div>
+
+      <div style="background: linear-gradient(135deg, #F3CE68, #C69320); color: #181408; border-radius: 16px; padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
+        <span id="wgCalcSelectedLabel" style="font-size: 13px; font-weight: 800;">الإجمالي المحدد (0 مشتركين)</span>
+        <span id="wgCalcTotalAmount" style="font-size: 20px; font-weight: 900;">0 ج.م</span>
+      </div>
+
+      <div style="display: flex; gap: 8px; margin-bottom: 10px;">
+        <input type="text" id="wgCalcSearchInput" placeholder="بحث عن مشترك..." oninput="renderCalculatorSubscribers()" class="luxury-input" style="margin-bottom: 0; flex: 1; padding: 10px 12px;">
+        <button type="button" id="wgToggleManualCalcBtn" onclick="toggleManualCalculatorPad()" style="background: #141417; color: #D4AF37; border: none; border-radius: 12px; padding: 0 12px; font-weight: 800; font-size: 12px; cursor: pointer; white-space: nowrap;">حاسبة يدوية سريعة</button>
+      </div>
+
+      <div id="wgCalcSubscribersList" style="max-height: 230px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px;"></div>
+
+      <div id="wgManualKeypadSection" style="display: none; background: #18181B; border-radius: 16px; padding: 12px; margin-bottom: 14px;">
+        <div id="wgManualDisplay" style="background: #141417; color: #FDE68A; border-radius: 10px; padding: 10px 12px; text-align: left; font-size: 20px; font-weight: 900; margin-bottom: 10px; direction: ltr;">0</div>
+        <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;">
+          <button type="button" class="wg-calc-key op" onclick="wgCalcKey('C')">C</button>
+          <button type="button" class="wg-calc-key op" onclick="wgCalcKey('DEL')">⌫</button>
+          <button type="button" class="wg-calc-key op" onclick="wgCalcKey('/')">÷</button>
+          <button type="button" class="wg-calc-key op" onclick="wgCalcKey('*')">×</button>
+          <button type="button" class="wg-calc-key" onclick="wgCalcKey('7')">7</button>
+          <button type="button" class="wg-calc-key" onclick="wgCalcKey('8')">8</button>
+          <button type="button" class="wg-calc-key" onclick="wgCalcKey('9')">9</button>
+          <button type="button" class="wg-calc-key op" onclick="wgCalcKey('-')">−</button>
+          <button type="button" class="wg-calc-key" onclick="wgCalcKey('4')">4</button>
+          <button type="button" class="wg-calc-key" onclick="wgCalcKey('5')">5</button>
+          <button type="button" class="wg-calc-key" onclick="wgCalcKey('6')">6</button>
+          <button type="button" class="wg-calc-key op" onclick="wgCalcKey('+')">+</button>
+          <button type="button" class="wg-calc-key" onclick="wgCalcKey('1')">1</button>
+          <button type="button" class="wg-calc-key" onclick="wgCalcKey('2')">2</button>
+          <button type="button" class="wg-calc-key" onclick="wgCalcKey('3')">3</button>
+          <button type="button" class="wg-calc-key eq" onclick="wgCalcKey('=')">=</button>
+          <button type="button" class="wg-calc-key" style="grid-column: span 2;" onclick="wgCalcKey('0')">0</button>
+          <button type="button" class="wg-calc-key" onclick="wgCalcKey('.')">.</button>
+          <button type="button" class="wg-calc-key op" onclick="wgCalcUseResult()">إضافة</button>
+        </div>
+      </div>
+
+      <div style="display: flex; gap: 10px;">
+        <button type="button" onclick="copyWeGoldCalculatorTotal()" style="flex: 1; background: linear-gradient(135deg, #F3CE68, #C69320); color: #181408; border: none; padding: 12px; border-radius: 12px; font-weight: 900; cursor: pointer;">نسخ الإجمالي</button>
+        <button type="button" onclick="resetWeGoldCalculator()" style="flex: 1; background: #18181B; color: #D4D4D8; border: none; padding: 12px; border-radius: 12px; font-weight: 800; cursor: pointer;">تصفير الحساب</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function getDefaultAppData() {
+      return {
+        settings: {
+          cashNumber: "01558812534",
+          cashOwnerName: "فودافون كاش أو إنستاباي",
+          msgTemplate: "مرحباً يا {الاسم} 🌹\nنود تذكيرك بميعاد تجديد باقة الإنترنت ({الجيجات} جيجا).\nالمبلغ المطلوب: {المبلغ} ج.م.\nميعاد التجديد: يوم {ميعاد_التجديد} من الشهر.\nيرجى التحويل على {رقم_الكاش} ({اسم_الكاش}).\nوشكراً لك مقدماً 🙏",
+          currentMonth: "شهر 11/26",
+          soundEnabled: true
+        },
+        lines: [
+          { id: "l1", name: "خط 01288092253", quota: 165, totalGB: 300, usedGB: 165, type: "5G", cost: 1860, renewalDay: 1 },
+          { id: "l2", name: "خط 01500007124", quota: 175, totalGB: 250, usedGB: 240, type: "chip", cost: 1950, renewalDay: 1 },
+          { id: "l3", name: "خط 01599991957", quota: 180, totalGB: 300, usedGB: 165, type: "router", cost: 2040, renewalDay: 1 },
+          { id: "l4", name: "خط 01551764815 (يوم 1)", quota: 100, totalGB: 140, usedGB: 125, type: "5G", cost: 1290, renewalDay: 1 },
+          { id: "l5", name: "خط 01514111197 (يوم 1)", quota: 135, totalGB: 200, usedGB: 170, type: "router", cost: 1590, renewalDay: 1 },
+          { id: "l6", name: "خط 01588889436 (يوم 1)", quota: 180, totalGB: 250, usedGB: 180, type: "antenna", cost: 1930, renewalDay: 1 },
+          { id: "l7", name: "دارك يوم 1", quota: 20, totalGB: 140, usedGB: 20, type: "router", cost: 280, renewalDay: 1 },
+          { id: "l8", name: "دارك يوم 16", quota: 280, totalGB: 300, usedGB: 300, type: "antenna", cost: 3310, renewalDay: 16 },
+          { id: "l9", name: "كمال يوم 1", quota: 60, totalGB: 140, usedGB: 60, type: "router", cost: 660, renewalDay: 1 },
+          { id: "l10", name: "كمال يوم 16", quota: 20, totalGB: 140, usedGB: 20, type: "router", cost: 250, renewalDay: 16 },
+          { id: "l11", name: "عطوه", quota: 35, totalGB: 140, usedGB: 35, type: "antenna", cost: 470, renewalDay: 1 }
+        ],
+        subscribers: [
+          { id: "s1", lineId: "l1", name: "حويت", phone: "01507995262", quota: 20, price: 280, paid: true, renewalDay: 1, notes: "" },
+          { id: "s2", lineId: "l1", name: "نظير 2", phone: "01556694462", quota: 15, price: 220, paid: true, renewalDay: 1, notes: "" },
+          { id: "s3", lineId: "l1", name: "جيمي", phone: "01558718529", quota: 40, price: 430, paid: true, renewalDay: 1, notes: "" },
+          { id: "s4", lineId: "l1", name: "عبدالمؤمن", phone: "01558713781", quota: 30, price: 310, paid: true, renewalDay: 1, notes: "" },
+          { id: "s5", lineId: "l1", name: "فايد", phone: "01503443380", quota: 30, price: 310, paid: true, renewalDay: 1, notes: "" },
+          { id: "s6", lineId: "l1", name: "اخو نبيل", phone: "01551623484", quota: 30, price: 310, paid: true, renewalDay: 1, notes: "" },
+          { id: "s7", lineId: "l2", name: "صاحب عمر", phone: "01550528072", quota: 20, price: 280, paid: true, renewalDay: 1, notes: "" },
+          { id: "s8", lineId: "l2", name: "عمرو متولى", phone: "01500652526", quota: 30, price: 320, paid: true, renewalDay: 1, notes: "" },
+          { id: "s9", lineId: "l2", name: "كريم اشرف", phone: "01552423491", quota: 60, price: 570, paid: true, renewalDay: 1, notes: "" },
+          { id: "s10", lineId: "l2", name: "شداد", phone: "01556968375", quota: 30, price: 310, paid: true, renewalDay: 1, notes: "" },
+          { id: "s11", lineId: "l2", name: "امجد", phone: "01006648492", quota: 60, price: 570, paid: true, renewalDay: 1, notes: "" },
+          { id: "s12", lineId: "l2", name: "صاحب امجد", phone: "01550697909", quota: 40, price: 430, paid: true, renewalDay: 1, notes: "" },
+          { id: "s13", lineId: "l3", name: "نظير 1", phone: "01553119499", quota: 40, price: 420, paid: true, renewalDay: 1, notes: "" },
+          { id: "s14", lineId: "l3", name: "عز", phone: "01550403437", quota: 40, price: 420, paid: true, renewalDay: 1, notes: "" },
+          { id: "s15", lineId: "l3", name: "فؤش", phone: "01129668189", quota: 15, price: 220, paid: true, renewalDay: 1, notes: "" },
+          { id: "s16", lineId: "l3", name: "كريم ممدوح", phone: "01556554048", quota: 10, price: 180, paid: true, renewalDay: 1, notes: "" },
+          { id: "s17", lineId: "l3", name: "كومى", phone: "01553937152", quota: 50, price: 500, paid: false, renewalDay: 1, notes: "متبقي عليه 500 ج" },
+          { id: "s18", lineId: "l3", name: "صاحب حويت", phone: "01554663024", quota: 10, price: 200, paid: true, renewalDay: 1, notes: "" },
+          { id: "s19", lineId: "l4", name: "السلاوى (15 جيجا)", phone: "01558812534", quota: 15, price: 230, paid: false, renewalDay: 1, notes: "متبقي" },
+          { id: "s20", lineId: "l4", name: "السلاوى (25 جيجا)", phone: "01551588432", quota: 25, price: 290, paid: false, renewalDay: 1, notes: "متبقي" },
+          { id: "s21", lineId: "l4", name: "اسلام الخولى", phone: "01555713924", quota: 30, price: 340, paid: false, renewalDay: 1, notes: "متبقي" },
+          { id: "s22", lineId: "l4", name: "هباله", phone: "01550046081", quota: 20, price: 250, paid: false, renewalDay: 1, notes: "دارك يوم 1 - متبقي" },
+          { id: "s23", lineId: "l4", name: "حسن سكر", phone: "01507031998", quota: 15, price: 220, paid: false, renewalDay: 1, notes: "متبقي" },
+          { id: "s24", lineId: "l4", name: "على عادل", phone: "01505610372", quota: 20, price: 250, paid: false, renewalDay: 1, notes: "متبقي" },
+          { id: "s25", lineId: "l5", name: "نبيل", phone: "01508362104", quota: 30, price: 310, paid: true, renewalDay: 1, notes: "دارك يوم 1" },
+          { id: "s26", lineId: "l5", name: "حسام شفيق", phone: "01550424542", quota: 20, price: 250, paid: true, renewalDay: 1, notes: "" },
+          { id: "s27", lineId: "l5", name: "فؤاد", phone: "01559412084", quota: 30, price: 320, paid: true, renewalDay: 1, notes: "" },
+          { id: "s28", lineId: "l5", name: "سامى", phone: "01501601182", quota: 30, price: 310, paid: false, renewalDay: 1, notes: "متبقي" },
+          { id: "s29", lineId: "l5", name: "اسلام اشرف", phone: "01559514425", quota: 20, price: 280, paid: true, renewalDay: 1, notes: "" },
+          { id: "s30", lineId: "l5", name: "سيد الخولى", phone: "01554521973", quota: 40, price: 430, paid: false, renewalDay: 1, notes: "دارك يوم 1 - متبقي" },
+          { id: "s31", lineId: "l6", name: "شعبان", phone: "01558166668", quota: 30, price: 340, paid: true, renewalDay: 1, notes: "دارك يوم 1" },
+          { id: "s32", lineId: "l6", name: "احمد المنصورى", phone: "01515360531", quota: 40, price: 430, paid: true, renewalDay: 1, notes: "" },
+          { id: "s33", lineId: "l6", name: "ابو شادى", phone: "01120696191", quota: 40, price: 420, paid: true, renewalDay: 1, notes: "" },
+          { id: "s34", lineId: "l6", name: "يوسف", phone: "01557761880", quota: 40, price: 420, paid: true, renewalDay: 1, notes: "دارك يوم 1" },
+          { id: "s35", lineId: "l6", name: "عطوه", phone: "01555776893", quota: 30, price: 320, paid: true, renewalDay: 1, notes: "" },
+          { id: "s36", lineId: "l7", name: "حسام خالد", phone: "01509092210", quota: 20, price: 280, paid: true, renewalDay: 1, notes: "دارك يوم 1" },
+          { id: "s37", lineId: "l8", name: "جماز", phone: "01553710329", quota: 30, price: 320, paid: true, renewalDay: 16, notes: "" },
+          { id: "s38", lineId: "l8", name: "عطوه (16)", phone: "01551835487", quota: 30, price: 320, paid: true, renewalDay: 16, notes: "هيطلع" },
+          { id: "s39", lineId: "l8", name: "عبدالناصر", phone: "01553637415", quota: 30, price: 320, paid: true, renewalDay: 16, notes: "" },
+          { id: "s40", lineId: "l8", name: "ايمن", phone: "01116682427", quota: 40, price: 430, paid: true, renewalDay: 16, notes: "" },
+          { id: "s41", lineId: "l8", name: "ايمن 1", phone: "01553007393", quota: 40, price: 430, paid: true, renewalDay: 16, notes: "" },
+          { id: "s42", lineId: "l8", name: "ايمن 2", phone: "01505513196", quota: 40, price: 430, paid: true, renewalDay: 16, notes: "" },
+          { id: "s43", lineId: "l8", name: "سليم", phone: "01550789180", quota: 20, price: 280, paid: true, renewalDay: 16, notes: "" },
+          { id: "s44", lineId: "l8", name: "شاور", phone: "01553331190", quota: 10, price: 200, paid: true, renewalDay: 16, notes: "" },
+          { id: "s45", lineId: "l8", name: "ايجوو", phone: "01503420534", quota: 40, price: 400, paid: true, renewalDay: 16, notes: "" },
+          { id: "s46", lineId: "l8", name: "ش محمد", phone: "01555361131", quota: 20, price: 280, paid: true, renewalDay: 16, notes: "" },
+          { id: "s47", lineId: "l9", name: "ابو سريع 1", phone: "01553582104", quota: 30, price: 330, paid: true, renewalDay: 1, notes: "" },
+          { id: "s48", lineId: "l9", name: "ابوسريع 2", phone: "01503459206", quota: 30, price: 330, paid: true, renewalDay: 1, notes: "" },
+          { id: "s49", lineId: "l10", name: "حسني", phone: "01554807593", quota: 20, price: 250, paid: true, renewalDay: 16, notes: "" },
+          { id: "s50", lineId: "l11", name: "الهمبوق", phone: "01552908045", quota: 10, price: 180, paid: true, renewalDay: 1, notes: "" },
+          { id: "s51", lineId: "l11", name: "موسي", phone: "01557177343", quota: 25, price: 290, paid: true, renewalDay: 1, notes: "" }
+        ]
+      };
+    }
+
+    let appData = getDefaultAppData();
+    let currentFilterStatus = "all";
+    let currentFilterDay = "all";
+    let currentFilterLine = "all";
+    let searchQuery = "";
+    let highlightedSubId = "";
+    let currentSortBy = localStorage.getItem("weGold_sortBy") || "default"; // "default", "renewal", "name"
+    let currentSortDir = localStorage.getItem("weGold_sortDir") || "asc"; // "asc", "desc"
+
+    function getDaysUntilRenewalDay(renewalDay) {
+      const targetDay = Math.max(1, Math.min(31, Number(renewalDay) || 1));
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const daysInCurMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+      const clampedCur = Math.min(targetDay, daysInCurMonth);
+      let nextDate;
+      if (clampedCur >= today.getDate()) {
+        nextDate = new Date(now.getFullYear(), now.getMonth(), clampedCur);
+      } else {
+        const nextMonthDays = new Date(now.getFullYear(), now.getMonth() + 2, 0).getDate();
+        nextDate = new Date(now.getFullYear(), now.getMonth() + 1, Math.min(targetDay, nextMonthDays));
+      }
+      return Math.max(0, Math.round((nextDate.getTime() - today.getTime()) / 86400000));
+    }
+
+    function sortSubscribersArray(list) {
+      if (!Array.isArray(list) || currentSortBy === "default") return list;
+      const copy = [...list];
+      if (currentSortBy === "name") {
+        copy.sort((a, b) => (a.name || "").trim().localeCompare((b.name || "").trim(), "ar", { sensitivity: "base" }));
+      } else if (currentSortBy === "renewal") {
+        copy.sort((a, b) => {
+          const lineA = appData.lines.find(l => l.id === a.lineId || l.name === a.lineId);
+          const lineB = appData.lines.find(l => l.id === b.lineId || l.name === b.lineId);
+          const dayA = lineA ? Number(lineA.renewalDay || 1) : Number(a.renewalDay || 1);
+          const dayB = lineB ? Number(lineB.renewalDay || 1) : Number(b.renewalDay || 1);
+          const diff = getDaysUntilRenewalDay(dayA) - getDaysUntilRenewalDay(dayB);
+          if (diff !== 0) return diff;
+          return (a.name || "").trim().localeCompare((b.name || "").trim(), "ar", { sensitivity: "base" });
+        });
+      }
+      return currentSortDir === "desc" ? copy.reverse() : copy;
+    }
+
+    function buildSortBarHTML() {
+      const dirLabel = currentSortDir === "asc" ? "⬆️ تصاعدي" : "⬇️ تنازلي";
+      const chipCls = (key) => currentSortBy === key
+        ? "bg-gradient-to-r from-[#F3CE68] to-[#C69320] text-[#181408] font-black shadow"
+        : "bg-[#18181B] text-slate-300 font-bold hover:text-white";
+      return `
+        <span class="text-slate-400 font-bold shrink-0 px-1"><i class="fa-solid fa-arrow-up-wide-short text-[#D4AF37] ml-1"></i>ترتيب تلقائي:</span>
+        <button type="button" onclick="toggleGlobalSortDir()" class="px-2.5 py-1 rounded-lg bg-cyan-950 text-cyan-300 font-black whitespace-nowrap shrink-0 cursor-pointer">${dirLabel}</button>
+        <button type="button" onclick="setGlobalSortBy('renewal')" class="px-2.5 py-1 rounded-lg whitespace-nowrap shrink-0 cursor-pointer transition ${chipCls('renewal')}">📅 تاريخ التجديد (القريب أولاً)</button>
+        <button type="button" onclick="setGlobalSortBy('name')" class="px-2.5 py-1 rounded-lg whitespace-nowrap shrink-0 cursor-pointer transition ${chipCls('name')}">🔤 الاسم (أبجدياً)</button>
+        ${currentSortBy !== 'default' ? `<button type="button" onclick="setGlobalSortBy('default')" class="px-2 py-1 rounded-lg bg-slate-800 text-slate-300 font-bold whitespace-nowrap shrink-0 cursor-pointer">الافتراضي ✕</button>` : ''}
+      `;
+    }
+
+    function setGlobalSortBy(mode) {
+      if (currentSortBy === mode && mode !== "default") {
+        currentSortDir = currentSortDir === "asc" ? "desc" : "asc";
+      } else {
+        currentSortBy = mode;
+        currentSortDir = "asc";
+      }
+      localStorage.setItem("weGold_sortBy", currentSortBy);
+      localStorage.setItem("weGold_sortDir", currentSortDir);
+      renderSubscribersList();
+    }
+
+    function toggleGlobalSortDir() {
+      currentSortDir = currentSortDir === "asc" ? "desc" : "asc";
+      localStorage.setItem("weGold_sortDir", currentSortDir);
+      renderSubscribersList();
+    }
+
+    function syncLineUsageStats() {
+      if (!appData || !Array.isArray(appData.lines)) return;
+      const allSubs = Array.isArray(appData.subscribers) ? appData.subscribers : [];
+      appData.lines.forEach(line => {
+        const lineSubs = allSubs.filter(s => s.lineId === line.id);
+        const computedUsed = lineSubs.reduce(
+          (sum, sub) => sum + (parseFloat(sub.usedGB ?? sub.quota) || 0) + (parseFloat(sub.extraQuota) || 0),
+          0
+        );
+        line.usedGB = computedUsed;
+        const parsedQuota = parseFloat(line.totalGB) || (typeof parseLineQuota === "function" ? parseLineQuota(line.quota) : parseFloat(line.quota)) || 140;
+        line.totalGB = parsedQuota;
+        if (!line.type) {
+          const nm = String(line.name || "");
+          if (nm.includes("5G") || /^\d+$/.test(nm.replace(/خط\s*/g, "").trim())) line.type = "5G";
+          else if (nm.toLowerCase().includes("كمال") || nm.includes("دارك")) line.type = "router";
+          else line.type = "antenna";
+        }
+      });
+    }
+
+    function loadAppData() {
+      try {
+        const raw = localStorage.getItem("net_subscribers_manager_v1");
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.subscribers) && Array.isArray(parsed.lines)) {
+            appData = parsed;
+          }
+        }
+      } catch (e) {
+        console.warn("Could not read from localStorage:", e);
+      }
+      syncLineUsageStats();
+    }
+
+    function saveAppData() {
+      try {
+        localStorage.setItem("net_subscribers_manager_v1", JSON.stringify(appData));
+      } catch (e) {
+        console.warn("Could not save to localStorage:", e);
+      }
+    }
+
+    function fmtNum(val) {
+      return (Number(val) || 0).toLocaleString("en-US");
+    }
+
+    function parseLineQuota(q) {
+      if (typeof q === "number") return q;
+      if (!q) return 0;
+      const m = String(q).match(/\d+/);
+      return m ? parseInt(m[0], 10) : 0;
+    }
+
+    function parseLineCost(c) {
+      return Number(c) || 0;
+    }
+
+    function showToast(msg, type = "success") {
+      const container = document.getElementById("toastContainer");
+      if (!container) return;
+      const el = document.createElement("div");
+      const bg = type === "urgent" ? "bg-rose-600 border-rose-400" : (type === "info" ? "bg-blue-600 border-blue-400" : "bg-emerald-600 border-emerald-400");
+      el.className = `${bg} border text-white px-4 py-2.5 rounded-xl shadow-xl text-xs font-bold flex items-center gap-2 transition-all duration-300 pointer-events-auto`;
+      el.innerHTML = `<i class="fa-solid ${type === "urgent" ? "fa-bell" : "fa-circle-check"}"></i><span>${msg}</span>`;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = "0";
+        setTimeout(() => el.remove(), 300);
+      }, 3000);
+    }
+
+    function cleanEgyptianPhone(phone) {
+      let clean = (phone || "").replace(/[^0-9]/g, "");
+      if (clean.startsWith("0")) {
+        clean = "2" + clean;
+      } else if (!clean.startsWith("20") && clean.length === 10) {
+        clean = "20" + clean;
+      }
+      return clean;
+    }
+
+    function generateSubscriberMessage(sub) {
+      const tpl = appData.settings.msgTemplate || "مرحباً يا {الاسم}، ميعاد تجديد باقة النت {الجيجات} جيجا بقيمة {المبلغ} ج.م يوم {ميعاد_التجديد}.";
+      const line = appData.lines.find(l => l.id === sub.lineId);
+      const lineName = line ? line.name : "الخط";
+
+      return tpl
+        .replace(/{الاسم}/g, sub.name)
+        .replace(/{الجيجات}/g, sub.quota)
+        .replace(/{المبلغ}/g, sub.price)
+        .replace(/{ميعاد_التجديد}/g, sub.renewalDay || 1)
+        .replace(/{رقم_الكاش}/g, appData.settings.cashNumber || "01558812534")
+        .replace(/{اسم_الكاش}/g, appData.settings.cashOwnerName || "فودافون كاش")
+        .replace(/{الخط}/g, lineName);
+    }
+
+    let activeWhatsAppSubId = null;
+
+    function openWhatsAppForSubscriber(subId) {
+      const sub = appData.subscribers.find(s => s.id === subId);
+      if (!sub) return;
+      activeWhatsAppSubId = sub.id;
+      const modal = document.getElementById("whatsappCustomPhoneModal");
+      if (!modal) {
+        const cleanPhone = cleanEgyptianPhone(sub.phone);
+        const msg = generateSubscriberMessage(sub);
+        window.location.href = `whatsapp://send?phone=${cleanPhone}&text=${encodeURIComponent(msg)}`;
+        return;
+      }
+      document.getElementById("waModalSubName").textContent = sub.name;
+      document.getElementById("waModalPhoneInput").value = sub.phone;
+      document.getElementById("waModalMsgInput").value = generateSubscriberMessage(sub);
+      document.getElementById("waModalSavePhoneChk").checked = false;
+      modal.classList.remove("hidden");
+    }
+
+    function openSmsForSubscriber(subId) {
+      const sub = appData.subscribers.find(s => s.id === subId);
+      if (!sub) return;
+      const cleanPhone = sub.phone.replace(/[^0-9]/g, "");
+      const msg = generateSubscriberMessage(sub);
+      window.location.href = `sms:${cleanPhone}?body=${encodeURIComponent(msg)}`;
+    }
+
+    function renderKPIs() {
+      const totalSubs = appData.subscribers.length;
+      const paidSubs = appData.subscribers.filter(s => s.paid);
+      const unpaidSubs = appData.subscribers.filter(s => !s.paid);
+      const paidRevenue = paidSubs.reduce((acc, s) => acc + (Number(s.price) || 0), 0);
+      const unpaidRevenue = unpaidSubs.reduce((acc, s) => acc + (Number(s.price) || 0), 0);
+
+      const elTotalSubs = document.getElementById("kpiTotalSubs");
+      if (elTotalSubs) elTotalSubs.textContent = fmtNum(totalSubs);
+      const elPaidRev = document.getElementById("kpiPaidRevenue");
+      if (elPaidRev) elPaidRev.textContent = fmtNum(paidRevenue);
+      const elUnpaidRev = document.getElementById("kpiUnpaidRevenue");
+      if (elUnpaidRev) elUnpaidRev.textContent = fmtNum(unpaidRevenue);
+      const elPaidCount = document.getElementById("kpiPaidCount");
+      if (elPaidCount) elPaidCount.textContent = `${paidSubs.length} مشترك سددوا`;
+      const elUnpaidCount = document.getElementById("kpiUnpaidCount");
+      if (elUnpaidCount) elUnpaidCount.textContent = `${unpaidSubs.length} لم يسددوا`;
+      const elLinesCount = document.getElementById("kpiLinesCount");
+      if (elLinesCount) elLinesCount.textContent = appData.lines.length;
+
+      const headerBadge = document.getElementById("headerUnpaidCountBadge");
+      if (headerBadge) {
+        headerBadge.textContent = unpaidSubs.length;
+        headerBadge.classList.toggle("hidden", unpaidSubs.length === 0);
+      }
+
+      document.getElementById("countFilterAll").textContent = totalSubs;
+      document.getElementById("countFilterUnpaid").textContent = unpaidSubs.length;
+      document.getElementById("countFilterPaid").textContent = paidSubs.length;
+    }
+
+    let expandedGroupDay = null;
+
+    // وظيفة الجافاسكربت لتلوين بادج الجيجات بالأحمر مع نبض خفيف تلقائياً إذا تجاوز الاستهلاك 90% من الإجمالي
+    function updateCriticalGbBadges() {
+      const badges = document.querySelectorAll('.gb-badge[data-used-gb][data-total-gb]');
+      badges.forEach(badge => {
+        const used = parseFloat(badge.getAttribute('data-used-gb')) || 0;
+        const total = parseFloat(badge.getAttribute('data-total-gb')) || 0;
+        const isCritical = total > 0 && (used / total) > 0.90;
+        badge.classList.toggle('gb-badge-critical', isCritical);
+        if (isCritical) {
+          badge.style.background = 'linear-gradient(135deg, #FB7185, #E11D48)';
+          badge.style.color = '#FFFFFF';
+        } else {
+          badge.style.background = 'linear-gradient(135deg, #F3CE68, #C69320)';
+          badge.style.color = '#181408';
+        }
+      });
+    }
+
+    // دالة لتوليد كارت الخط بالجيجات المستهلكة والأساسية
+    function generateLineCardHTML(lineData) {
+      const lineSubs = Array.isArray(lineData.subscribers)
+        ? lineData.subscribers
+        : (appData && Array.isArray(appData.subscribers) && lineData.id
+            ? appData.subscribers.filter(s => s.lineId === lineData.id)
+            : null);
+
+      // حساب مجموع الجيجات التي استهلكها المشتركون على هذا الخط
+      const usedGB = lineSubs
+        ? lineSubs.reduce((sum, sub) => sum + (parseFloat(sub.usedGB ?? sub.quota) || 0) + (parseFloat(sub.extraQuota) || 0), 0)
+        : (parseFloat(lineData.usedGB) || 0);
+
+      // الجيجات الأساسية للخط (سواء كانت ثابتة أو مدخلة في بيانات الخط)
+      const totalGB = parseFloat(lineData.totalGB) || (typeof parseLineQuota === "function" ? parseLineQuota(lineData.quota) : parseFloat(lineData.quota)) || 140;
+
+      // فحص تجاوز نسبة 90% من الإجمالي
+      const isCritical = totalGB > 0 && (usedGB / totalGB) > 0.90;
+
+      // تجهيز النص بصيغة "المستهلك / الأساسي"
+      const gbDisplay = `${usedGB} / ${totalGB}`;
+      const isSelected = lineData.id && currentFilterLine === lineData.id;
+      const lineName = String(lineData.name || "");
+
+      // أيقونة الخط حسب النوع
+      let iconHTML = '';
+      if (lineData.type === '5G' || lineName.includes('5G') || /^\d+$/.test(lineName.replace(/خط\s*/g, '').trim())) {
+        iconHTML = `<div style="font-size: 24px; color: #D4AF37; line-height: 1.1; text-align: center;">🏅<span style="font-size: 10px; display: block; font-weight: bold; color: #D4AF37; margin-top: -2px;">5G</span></div>`;
+      } else if (lineData.type === 'chip') {
+        iconHTML = `<div style="font-size: 24px; color: #D4AF37;">🔲</div>`;
+      } else if (lineData.type === 'router' || lineName.toLowerCase().includes('كمال') || lineName.includes('دارك')) {
+        iconHTML = `<div style="font-size: 24px;">📟</div>`;
+      } else {
+        iconHTML = `<div style="font-size: 24px;">📡</div>`;
+      }
+
+      return `
+        <button type="button" ${lineData.id ? `data-filter-line="${lineData.id}"` : ''} class="subscriber-card" style="background: #18181B; padding: 14px 10px 18px; border-radius: 18px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; position: relative; box-shadow: 0 6px 20px rgba(0,0,0,0.32); border: 1px solid ${isSelected ? 'rgba(212,175,55,0.55)' : 'rgba(255,255,255,0.03)'}; min-height: 146px; width: 100%; cursor: pointer;">
+          <span style="position: absolute; top: 8px; left: 10px; color: #D4AF37; background: #141417; width: 22px; height: 22px; border-radius: 999px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 900;">+</span>
+          <div style="margin-top: 6px;">${iconHTML}</div>
+          <span style="color: #FAFAFA; font-weight: 800; font-size: 13px; margin-top: 6px; text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${lineName}</span>
+          <div dir="ltr" style="font-size: 11px; font-weight: 700; margin-top: 3px; font-family: monospace;">
+            <span style="color: ${isCritical ? '#FB7185' : '#D4AF37'}; font-weight: 900;">${usedGB}</span>
+            <span style="color: #94A3B8;"> / ${totalGB} GB</span>
+          </div>
+          <div dir="ltr" data-used-gb="${usedGB}" data-total-gb="${totalGB}" class="gb-badge ${isCritical ? 'gb-badge-critical' : ''}" style="background: ${isCritical ? 'linear-gradient(135deg, #FB7185, #E11D48)' : 'linear-gradient(135deg, #F3CE68, #C69320)'}; color: ${isCritical ? '#FFFFFF' : '#181408'}; padding: 3px 12px; border-radius: 999px; font-size: 11px; font-weight: 900; margin-top: 8px; font-family: monospace; letter-spacing: 0.4px;">
+            ${gbDisplay}
+          </div>
+        </button>
+      `;
+    }
+
+    function renderRenewalDayGroups() {
+      const container = document.getElementById("renewalDayGroupsContainer");
+      if (!container) return;
+      syncLineUsageStats();
+      const day1Lines = appData.lines.filter(l => Number(l.renewalDay || 1) === 1);
+      const day16Lines = appData.lines.filter(l => Number(l.renewalDay || 1) !== 1);
+
+      const renderGroupBox = (dayNum, title, linesList, badgeColor) => {
+        const isExpanded = expandedGroupDay === dayNum;
+        return `
+          <div class="luxury-card p-3.5 space-y-2.5">
+            <button type="button" data-toggle-group-day="${dayNum}" class="w-full flex items-center justify-between text-right">
+              <div>
+                <h3 class="text-sm font-black text-white">${title} <span class="text-xs ${badgeColor}">(${linesList.length} خطوط)</span></h3>
+                <p class="text-[11px] text-slate-400">${isExpanded ? "اضغط لإخفاء الأرقام" : "اضغط هنا لعرض الأرقام الأساسية"}</p>
+              </div>
+              <i class="fa-solid ${isExpanded ? "fa-chevron-up" : "fa-chevron-down"} ${badgeColor} text-xs"></i>
+            </button>
+            ${isExpanded ? `
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 pt-2">
+                ${linesList.map(line => generateLineCardHTML({
+                  ...line,
+                  subscribers: appData.subscribers.filter(s => s.lineId === line.id)
+                })).join("")}
+              </div>
+            ` : ""}
+          </div>
+        `;
+      };
+
+      container.innerHTML =
+        renderGroupBox(1, "جروب يوم 1", day1Lines, "text-emerald-400") +
+        renderGroupBox(16, "جروب يوم 16", day16Lines, "text-amber-400");
+      updateCriticalGbBadges();
+    }
+
+    function renderLineFilterChips() {
+      const container = document.getElementById("lineFilterChipsContainer");
+      if (!container) return;
+      let html = `
+        <button type="button" data-filter-line="all" class="line-chip px-3 py-1 rounded-xl text-xs font-bold transition whitespace-nowrap ${currentFilterLine === "all" ? "bg-indigo-600 text-white shadow" : "bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800"}">
+          جميع الخطوط (${appData.lines.length})
+        </button>
+      `;
+      appData.lines.forEach(line => {
+        const isSelected = currentFilterLine === line.id;
+        const qNum = parseLineQuota(line.quota);
+        html += `
+          <button type="button" data-filter-line="${line.id}" class="line-chip px-3 py-1 rounded-xl text-xs font-bold transition whitespace-nowrap ${isSelected ? "bg-indigo-600 text-white shadow" : "bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800"}">
+            ${line.name} (${qNum} GB)
+          </button>
+        `;
+      });
+      container.innerHTML = html;
+    }
+
+    function renderBottomLineTabs() {
+      const container = document.getElementById("bottomLineTabsContainer");
+      if (!container) return;
+      let html = `
+        <button type="button" data-bottom-line="all" class="bottom-tab-btn px-3 py-1.5 rounded-xl text-xs font-black transition flex items-center gap-1.5 shrink-0 whitespace-nowrap ${currentFilterLine === "all" ? "bg-indigo-600 text-white shadow-lg shadow-indigo-900/50" : "bg-slate-950 text-slate-300 hover:bg-slate-800 border border-slate-800"}">
+          <i class="fa-solid fa-layer-group text-[11px] ${currentFilterLine === "all" ? "text-white" : "text-indigo-400"}"></i>
+          <span>الكل</span>
+          <span class="px-1.5 py-0.2 rounded-full text-[10px] bg-slate-800 text-slate-300 font-bold num-font">${appData.subscribers.length}</span>
+        </button>
+      `;
+      appData.lines.forEach(line => {
+        const lineSubs = appData.subscribers.filter(s => s.lineId === line.id);
+        const hasUnpaid = lineSubs.some(s => !s.paid);
+        const isSelected = currentFilterLine === line.id;
+        const qNum = parseLineQuota(line.quota);
+        const costNum = parseLineCost(line.cost);
+        let shortName = line.name.replace(/خط\s*/, "").replace(/\(يوم\s*\d+\)/, "").trim();
+        html += `
+          <button type="button" data-bottom-line="${line.id}" class="bottom-tab-btn px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-black transition flex items-center gap-1.5 shrink-0 whitespace-nowrap ${isSelected ? "bg-indigo-600 text-white shadow-lg shadow-indigo-900/50" : "bg-slate-950 text-slate-300 hover:bg-slate-800 border border-slate-800"}" title="${line.name} - سعة: ${qNum} GB - سعر: ${fmtNum(costNum)} ج">
+            <i class="fa-solid fa-wifi text-[10px] ${isSelected ? "text-white" : "text-indigo-400"}"></i>
+            <span>${shortName}</span>
+            <span class="px-1.5 py-0.2 rounded-full text-[10px] ${hasUnpaid ? "bg-rose-500 text-white font-extrabold" : "bg-slate-800 text-slate-400 font-bold"} num-font">
+              ${lineSubs.length}
+            </span>
+          </button>
+        `;
+      });
+      container.innerHTML = html;
+    }
+
+    function renderSubscribersList() {
+      const container = document.getElementById("subscribersListContainer");
+      if (!container) return;
+
+      let filtered = appData.subscribers.filter(sub => {
+        if (currentFilterStatus === "paid" && !sub.paid) return false;
+        if (currentFilterStatus === "unpaid" && sub.paid) return false;
+        if (currentFilterLine !== "all") {
+          if (sub.lineId !== currentFilterLine) return false;
+        } else if (currentFilterDay !== "all") {
+          const lineObj = appData.lines.find(l => l.id === sub.lineId);
+          const effectiveDay = lineObj ? Number(lineObj.renewalDay || 1) : Number(sub.renewalDay || 1);
+          if (effectiveDay !== Number(currentFilterDay)) return false;
+        }
+        if (searchQuery.trim()) {
+          const q = searchQuery.toLowerCase().trim();
+          const line = appData.lines.find(l => l.id === sub.lineId);
+          const lineName = line ? line.name.toLowerCase() : "";
+          const matchName = (sub.name || "").toLowerCase().includes(q);
+          const matchPhone = (sub.phone || "").toLowerCase().includes(q);
+          const matchLine = lineName.includes(q);
+          const matchNotes = (sub.notes || "").toLowerCase().includes(q);
+          if (!matchName && !matchPhone && !matchLine && !matchNotes) return false;
+        }
+        return true;
+      });
+
+      document.getElementById("resultsCountLabel").textContent = `عرض ${filtered.length} من إجمالي ${appData.subscribers.length} مشترك`;
+
+      const isSpecificLineSelected = currentFilterLine !== "all";
+      const homeSearchSec = document.getElementById("homeCompactSearchSection");
+      const homeUnpaidSec = document.getElementById("homeAllUnpaidSection");
+      const pkgSec = document.getElementById("packageGroupsSection");
+      const searchSec = document.getElementById("searchToolbarSection");
+      const mainSec = document.getElementById("mainSubscribersSection");
+      if (homeSearchSec) homeSearchSec.classList.toggle("hidden", isSpecificLineSelected);
+      if (homeUnpaidSec) homeUnpaidSec.classList.toggle("hidden", isSpecificLineSelected);
+      if (pkgSec) pkgSec.classList.toggle("hidden", true);
+      if (searchSec) searchSec.classList.toggle("hidden", !isSpecificLineSelected);
+      if (mainSec) mainSec.classList.toggle("hidden", !isSpecificLineSelected);
+
+      const homeQuickInput = document.getElementById("homeQuickSearchInput");
+      const homeQuickClear = document.getElementById("btnClearHomeQuickSearch");
+      const homeQuickResults = document.getElementById("homeQuickSearchResults");
+      if (homeQuickInput && homeQuickResults && !isSpecificLineSelected) {
+        const q = (homeQuickInput.value || "").trim().toLowerCase();
+        if (homeQuickClear) homeQuickClear.classList.toggle("hidden", !q);
+        if (!q) {
+          homeQuickResults.classList.add("hidden");
+          homeQuickResults.innerHTML = "";
+        } else {
+          homeQuickResults.classList.remove("hidden");
+          const matches = sortSubscribersArray(appData.subscribers.filter(s => {
+            const line = appData.lines.find(l => l.id === s.lineId || l.name === s.lineId);
+            const lineName = line ? line.name.toLowerCase() : "";
+            return (s.name || "").toLowerCase().includes(q) ||
+              (s.phone || "").toLowerCase().includes(q) ||
+              (s.subscriptionNumber || "").toLowerCase().includes(q) ||
+              (s.notes || "").toLowerCase().includes(q) ||
+              lineName.includes(q);
+          }));
+          homeQuickResults.innerHTML = matches.length === 0
+            ? `<div class="text-xs text-slate-400 font-bold py-1">لا يوجد مشترك مطابق لـ "${homeQuickInput.value}"</div>`
+            : `<div class="flex items-center gap-1.5 overflow-x-auto pb-1.5 mb-1.5 text-[10px]">${buildSortBarHTML()}</div>` + matches.map(sub => {
+                const line = appData.lines.find(l => l.id === sub.lineId || l.name === sub.lineId) || { id: sub.lineId || "", name: "-", renewalDay: sub.renewalDay || 1 };
+                const lineDay = line.renewalDay || sub.renewalDay || 1;
+                const cardTheme = getSubscriberCardTheme(sub);
+                return `
+                  <div data-action="open-subscriber-in-group" data-line-id="${line.id || sub.lineId}" data-sub-id="${sub.id}" class="p-2.5 rounded-xl transition cursor-pointer flex items-center justify-between gap-2 text-xs" style="${cardTheme.style} box-shadow: 0 6px 18px rgba(0,0,0,0.45);" title="اضغط للدخول إلى جروب الخط وإظهار بيانات المشترك">
+                    <div class="min-w-0 flex-1 overflow-hidden space-y-1">
+                      <div class="sub-name-container font-black text-white flex items-center flex-wrap gap-1.5">${getSubscriberStatusDotHTML(sub, line)} <span>${sub.name}</span> ${cardTheme.badge} <span class="text-[10px] px-1.5 py-0.5 rounded font-bold ${sub.paid ? 'bg-emerald-500/25 text-emerald-300' : 'bg-rose-500/25 text-rose-200'}">${sub.paid ? 'مسدد' : 'متأخر'}</span></div>
+                      <div class="sub-note-container font-bold num-font text-[11px] ${(sub.subscriptionNumber || sub.phone) ? 'text-slate-200' : 'text-slate-400'}">${sub.subscriptionNumber || sub.phone || "لا يوجد رقم"}</div>
+                      <div class="flex items-center flex-wrap gap-1.5 text-[10px]">
+                        <button type="button" data-action="open-line-group" data-id="${line.id}" class="px-2 py-0.5 rounded-full bg-[#D4AF37]/20 text-[#FAE3A2] font-black num-font hover:bg-[#D4AF37]/30 transition cursor-pointer" title="الدخول إلى جروب الخط">
+                          جروب ${lineDay} • ${line.name} ↗
+                        </button>
+                        <span class="gold-gb-pill num-font">${sub.quota} GB</span>
+                        <span class="text-[#F3CE68] font-bold num-font">${sub.price} ج</span>
+                        ${sub.notes ? `<span class="text-amber-300">• ${sub.notes}</span>` : ''}
+                      </div>
+                    </div>
+                    <div class="flex items-center gap-1 shrink-0">
+                      <button type="button" data-action="profile" data-id="${sub.id}" class="px-2 py-1 rounded-lg bg-[#D4AF37]/20 text-[#F3CE68] font-black text-[10px]" title="ملف المشترك">ملف</button>
+                      <button type="button" data-action="whatsapp" data-id="${sub.id}" class="px-2 py-1 rounded-lg bg-emerald-600 text-white font-black text-[10px]"><i class="fa-brands fa-whatsapp"></i></button>
+                      <button type="button" data-action="toggle-paid" data-id="${sub.id}" class="px-2 py-1 rounded-lg bg-slate-800 text-slate-200 font-black text-[10px]">${sub.paid ? '✓' : 'سداد'}</button>
+                      <button type="button" data-action="edit" data-id="${sub.id}" class="px-2 py-1 rounded-lg bg-slate-800 text-indigo-300 font-black text-[10px]"><i class="fa-solid fa-pen"></i></button>
+                    </div>
+                  </div>
+                `;
+              }).join("");
+        }
+      }
+
+      const groupSortBar = document.getElementById("groupSortBarContainer");
+      if (groupSortBar) {
+        groupSortBar.innerHTML = buildSortBarHTML();
+      }
+
+      const homeUnpaidContainer = document.getElementById("homeAllUnpaidContainer");
+      if (homeUnpaidContainer && !isSpecificLineSelected) {
+        const allUnpaid = sortSubscribersArray(appData.subscribers.filter(s => !s.paid));
+        const totalUnpaidMoney = allUnpaid.reduce((a, s) => a + (Number(s.price) || 0), 0);
+        homeUnpaidContainer.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="text-sm font-black text-white flex items-center gap-1.5">
+                <i class="fa-solid fa-triangle-exclamation text-rose-400"></i>
+                <span>متأخرات الشهر: ${allUnpaid.length} مشترك • ${fmtNum(totalUnpaidMoney)} ج.م</span>
+              </div>
+            </div>
+            <button type="button" onclick="checkMonthlyRenewals()" class="px-4 py-1.5 rounded-full bg-gradient-to-r from-[#F3CE68] to-[#C69320] text-[#181408] text-xs font-black shadow">عرض</button>
+          </div>
+          <div class="bg-[#141417] p-2 rounded-xl flex items-center gap-1.5 overflow-x-auto text-[11px]">
+            ${buildSortBarHTML()}
+          </div>
+          <div class="space-y-2">
+            ${allUnpaid.length === 0 ? `<div class="p-4 text-center text-emerald-300 font-bold text-xs">🎉 جميع المشتركين في كل الخطوط مسددين بالكامل!</div>` : allUnpaid.map(sub => {
+              const lineIdx = appData.lines.findIndex(l => l.id === sub.lineId);
+              const line = lineIdx >= 0 ? appData.lines[lineIdx] : { name: "-", renewalDay: 1 };
+              const cardTheme = getSubscriberCardTheme(sub);
+              return `
+                <div class="p-3 rounded-2xl flex items-center justify-between gap-2 text-xs" style="${cardTheme.style} box-shadow: 0 6px 18px rgba(0,0,0,0.45);">
+                  <div class="space-y-1 min-w-0 flex-1 overflow-hidden">
+                    <div onclick="openSubscriberModalForAppSub('${sub.id}')" class="sub-name-container font-black text-white text-sm cursor-pointer hover:text-[#FAE3A2] flex items-center flex-wrap gap-1.5">${getSubscriberStatusDotHTML(sub, line)} <span>${sub.name}</span> ${cardTheme.badge}</div>
+                    <div class="sub-note-container font-bold num-font text-xs ${(sub.subscriptionNumber || sub.phone) ? 'text-slate-200' : 'text-slate-400'}">
+                      <i class="fa-regular fa-id-card text-[10px] ml-1 text-[#F0C96D]"></i>${sub.subscriptionNumber || sub.phone || "لا يوجد رقم"}
+                    </div>
+                    <div class="sub-note-container text-[10px] text-slate-300 flex items-center flex-wrap gap-1.5">
+                      <strong class="text-[#FAE3A2] num-font">${sub.price} ج.م</strong>
+                      <span class="gold-gb-pill num-font">${sub.quota} GB</span>
+                      <button type="button" data-action="open-line-group" data-id="${line.id || sub.lineId}" class="px-2 py-0.5 rounded-full bg-[#D4AF37]/20 text-[#FAE3A2] font-bold cursor-pointer hover:bg-[#D4AF37]/30 transition">جروب ${line.renewalDay || sub.renewalDay || 1} • ${line.name} ↗</button>
+                      ${sub.notes ? `<span class="text-amber-200">• ${sub.notes}</span>` : ""}
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" onclick="openSubscriberModalForAppSub('${sub.id}')" class="px-2.5 py-1.5 rounded-full bg-[#D4AF37]/22 text-[#FAE3A2] text-[10px] font-black whitespace-nowrap">
+                      ملف المشترك
+                    </button>
+                    <button type="button" onclick="togglePaidStatus('${sub.id}')" class="px-3 py-1.5 rounded-full bg-[#252A36] text-[#FAE3A2] text-[10px] font-black whitespace-nowrap">
+                      سدد ✓
+                    </button>
+                    <button type="button" onclick="sendSingleWhatsApp('${sub.id}')" class="px-3 py-1.5 rounded-full bg-emerald-600 text-white text-[10px] font-black whitespace-nowrap">
+                      <i class="fa-brands fa-whatsapp"></i>
+                    </button>
+                  </div>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        `;
+      }
+
+      if (!isSpecificLineSelected) {
+        container.innerHTML = "";
+        return;
+      }
+
+      const selectedLineObj = appData.lines.find(l => l.id === currentFilterLine) || { id: currentFilterLine, name: "خط محدد", quota: 100, cost: 1000, renewalDay: 1 };
+      const allLineSubs = appData.subscribers.filter(s => s.lineId === selectedLineObj.id);
+      const lineFilteredSubs = sortSubscribersArray(filtered.filter(s => s.lineId === selectedLineObj.id));
+      const baseQuota = parseLineQuota(selectedLineObj.quota);
+      const baseCost = parseLineCost(selectedLineObj.cost);
+      const paidLineAmt = allLineSubs.filter(s => s.paid).reduce((a, s) => a + (Number(s.price) || 0), 0);
+      const totalLineExpected = allLineSubs.reduce((a, s) => a + (Number(s.price) || 0), 0);
+      const usedLineQuota = allLineSubs.reduce((a, s) => a + (Number(s.quota) || 0), 0);
+      const costPct = baseCost > 0 ? Math.min(100, Math.round((paidLineAmt / baseCost) * 100)) : 0;
+      const quotaPct = baseQuota > 0 ? Math.min(100, Math.round((usedLineQuota / baseQuota) * 100)) : 0;
+
+      container.innerHTML = `
+        <div class="bg-slate-900/90 rounded-2xl border border-slate-800 overflow-hidden shadow-xl space-y-4 p-3.5 sm:p-4 transition">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-slate-800">
+            <div class="flex items-start sm:items-center gap-2.5">
+              <span class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500/20 to-teal-500/20 text-indigo-400 border border-indigo-500/30 flex items-center justify-center text-sm font-bold shrink-0 mt-0.5 sm:mt-0">
+                <i class="fa-solid fa-router"></i>
+              </span>
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <h3 class="text-sm sm:text-base font-black text-white">${selectedLineObj.name}</h3>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-black ${selectedLineObj.renewalDay === 16 ? "bg-amber-500/20 text-amber-300 border border-amber-500/30" : "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"}">
+                    تجديد يوم ${selectedLineObj.renewalDay || 1}
+                  </span>
+                  <span class="text-[10px] text-slate-400 font-bold bg-slate-950 px-2 py-0.5 rounded-md border border-slate-800">
+                    ${allLineSubs.length} مشترك
+                  </span>
+                </div>
+                <div class="flex flex-wrap items-center gap-2 sm:gap-3 text-xs mt-1.5">
+                  <div class="flex items-center gap-1.5 bg-slate-950 px-2.5 py-1 rounded-lg border border-indigo-500/40">
+                    <i class="fa-solid fa-hard-drive text-indigo-400 text-[11px]"></i>
+                    <span class="text-slate-400 text-[11px]">سعة الخط:</span>
+                    <strong class="text-indigo-300 font-black num-font">${baseQuota} GB</strong>
+                  </div>
+                  <div class="flex items-center gap-1.5 bg-slate-950 px-2.5 py-1 rounded-lg border border-amber-500/40">
+                    <i class="fa-solid fa-receipt text-amber-400 text-[11px]"></i>
+                    <span class="text-slate-400 text-[11px]">تكلفة الخط:</span>
+                    <strong class="text-amber-300 font-black num-font">${fmtNum(baseCost)} ج.م</strong>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 self-start lg:self-center">
+              <button type="button" data-action="back-to-home" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-black flex items-center gap-1.5 transition shadow">
+                <i class="fa-solid fa-arrow-right text-xs text-[#D4AF37]"></i>
+                <span>رجوع</span>
+              </button>
+              <button type="button" data-action="edit-line" data-id="${selectedLineObj.id}" class="px-3 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/40 text-xs font-black flex items-center gap-1.5 transition shadow">
+                <i class="fa-solid fa-pen-to-square text-xs"></i>
+                <span>تعديل سعة وسعر الخط</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- الرسم البياني الخاص بهذا الخط فقط -->
+          <div class="space-y-2 pb-3 border-b border-slate-800">
+            <div class="text-xs font-black text-indigo-300">📊 الرسم البياني الخاص بـ ${selectedLineObj.name} فقط:</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
+                <div class="font-black text-amber-300">تكلفة الخط مقابل المحصّل (${costPct}%)</div>
+                <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+                  <div class="h-full bg-emerald-500 rounded-full" style="width:${costPct}%"></div>
+                </div>
+                <div class="flex justify-between text-[11px] text-slate-400">
+                  <span>تكلفة الخط: <strong class="text-amber-300">${fmtNum(baseCost)} ج</strong></span>
+                  <span>المحصّل: <strong class="text-emerald-400">${fmtNum(paidLineAmt)} ج</strong></span>
+                  <span>الإجمالي: <strong class="text-white">${fmtNum(totalLineExpected)} ج</strong></span>
+                </div>
+              </div>
+              <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
+                <div class="font-black text-indigo-300">الجيجا الموزعة مقابل الإجمالية (${quotaPct}%)</div>
+                <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+                  <div class="h-full bg-indigo-500 rounded-full" style="width:${quotaPct}%"></div>
+                </div>
+                <div class="flex justify-between text-[11px] text-slate-400">
+                  <span>الجيجا الإجمالية: <strong class="text-white">${baseQuota} GB</strong></span>
+                  <span>الموزعة: <strong class="text-indigo-300">${usedLineQuota} GB</strong></span>
+                  <span>المتبقي: <strong class="text-emerald-400">${baseQuota - usedLineQuota} GB</strong></span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- وتحته الأرقام المشتركة مع هذا الخط -->
+          <div class="space-y-2.5">
+            <div class="text-xs font-black text-white">👥 الأرقام المشتركة مع ${selectedLineObj.name} (${lineFilteredSubs.length} مشترك):</div>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">
+              ${lineFilteredSubs.map(sub => renderSubscriberCard(sub, selectedLineObj)).join("")}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    const LABEL_CONFIG = {
+      vip: { title: "★ VIP", classes: "bg-[#D4AF37]/25 text-[#F3CE68] border-[#D4AF37]/50" },
+      high_speed: { title: "باقة عالية", classes: "bg-purple-500/20 text-purple-300 border-purple-500/50" },
+      regular: { title: "باقة أساسية", classes: "bg-sky-500/20 text-sky-300 border-sky-500/50" },
+      urgent: { title: "⚡ مستعجل", classes: "bg-rose-500/25 text-rose-300 border-rose-500/60" },
+      custom: { title: "مميز / خاص", classes: "bg-emerald-500/20 text-emerald-300 border-emerald-500/50" }
+    };
+
+    function getSubscriberStatusDotHTML(sub, line) {
+      const effDay = (line && Number(line.renewalDay)) || Number(sub.renewalDay || 1);
+      const daysLeft = getDaysUntilRenewalDay(effDay);
+      let color = "#10B981";
+      let halo = "rgba(16, 185, 129, 0.28)";
+      let label = "مسدد";
+      if (!sub.paid) {
+        color = "#F43F5E";
+        halo = "rgba(244, 63, 94, 0.28)";
+        label = "متأخر";
+      } else if (!sub.isPreRenewed && daysLeft >= 0 && daysLeft <= 3) {
+        color = "#FACC15";
+        halo = "rgba(250, 204, 21, 0.28)";
+        label = "مشرف على الانتهاء";
+      }
+      return `<span class="status-dot-wrap" style="background:${halo};" title="${label}" aria-label="${label}"><span class="status-dot-core" style="background:${color};"></span></span>`;
+    }
+
+    function getSubscriberCardTheme(sub) {
+      const lblKey = String(sub.labelColor || "none").split("|")[0].toLowerCase();
+      if (lblKey === "vip") {
+        return {
+          style: "background: #2B210B; border: 1px solid rgba(240, 201, 109, 0.68);",
+          badge: `<span class="px-1.5 py-0.5 rounded bg-[#D4AF37]/25 text-[#FAE3A2] border border-[#D4AF37]/55 text-[9px] font-black">★ VIP</span>`
+        };
+      }
+      if (lblKey === "urgent") {
+        return {
+          style: "background: #2F121D; border: 1px solid rgba(251, 113, 133, 0.70);",
+          badge: `<span class="px-1.5 py-0.5 rounded bg-rose-500/25 text-rose-200 border border-rose-400/60 text-[9px] font-black">⚡ مستعجل</span>`
+        };
+      }
+      return {
+        style: "background: #1A1D26;",
+        badge: ""
+      };
+    }
+
+    function renderSubscriberCard(sub, line) {
+      const isPaid = sub.paid;
+      const day = sub.renewalDay || line.renewalDay || 1;
+      const daysLeft = getDaysUntilRenewalDay(day);
+      const isExpiringSoon = isPaid && !sub.isPreRenewed && daysLeft >= 0 && daysLeft <= 3;
+      const lblKey = String(sub.labelColor || "none").split("|")[0].toLowerCase();
+      const lbl = lblKey && LABEL_CONFIG[lblKey] ? LABEL_CONFIG[lblKey] : null;
+      const isHighlighted = highlightedSubId && highlightedSubId === sub.id;
+      const cardClass = isHighlighted
+        ? "bg-[#282110] border-[#F0C96D] ring-2 ring-[#F0C96D]/60 shadow-xl"
+        : lblKey === "vip"
+          ? "bg-[#2B210B] border-[#F0C96D]/70 shadow-md"
+          : lblKey === "urgent"
+            ? "bg-[#2F121D] border-rose-400/70 shadow-md"
+            : (isPaid ? "bg-[#1A1D26] border-slate-700/80" : "bg-[#24131B] border-rose-400/55 shadow-md");
+      return `
+        <div id="sub_card_${sub.id}" class="p-3 rounded-xl border transition-all ${cardClass} flex flex-col justify-between gap-2.5">
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0 flex-1 overflow-hidden">
+              <button type="button" data-action="toggle-paid" data-id="${sub.id}" class="w-6 h-6 rounded-lg flex items-center justify-center transition shrink-0 ${isPaid ? "bg-emerald-600 text-white" : "bg-[#252A36] border border-slate-600 text-slate-300 hover:border-emerald-400"}" title="تغيير حالة السداد">
+                <i class="fa-solid fa-check text-xs ${isPaid ? "opacity-100" : "opacity-0"}"></i>
+              </button>
+              <div class="min-w-0 flex-1 overflow-hidden">
+                <h4 class="sub-name-container text-xs font-black text-white flex items-center flex-wrap gap-1.5">
+                  ${getSubscriberStatusDotHTML(sub, line)}
+                  <span class="${isPaid ? "text-slate-100" : "text-white font-black"}">${sub.name}</span>
+                  ${isHighlighted ? `<span class="px-1.5 py-0.5 rounded-full bg-[#D4AF37]/25 text-[#FAE3A2] border border-[#D4AF37]/50 text-[9px] font-black">المشترك المحدد</span>` : ""}
+                  ${isExpiringSoon ? `<span class="px-1.5 py-0.5 rounded bg-yellow-400/20 text-yellow-200 border border-yellow-400/45 text-[9px] font-black">مشرف على الانتهاء</span>` : ""}
+                  ${lbl ? `<span class="px-1.5 py-0.2 rounded border text-[9px] font-black ${lbl.classes}">${lbl.title}</span>` : ""}
+                </h4>
+                <div class="sub-note-container text-[11px] font-bold num-font mt-0.5 ${(sub.subscriptionNumber || sub.phone) ? 'text-slate-200' : 'text-slate-400'}">
+                  ${sub.subscriptionNumber || sub.phone || "لا يوجد رقم"}
+                </div>
+                ${sub.notes ? `<div class="sub-note-container px-1.5 py-0.2 mt-0.5 rounded bg-amber-500/25 text-amber-200 text-[9px] font-bold">${sub.notes}</div>` : ""}
+              </div>
+            </div>
+            <div class="text-left shrink-0">
+              <span class="text-xs font-black text-[#FAE3A2] num-font whitespace-nowrap">${sub.price} <span class="text-[9px] font-normal text-slate-300">ج.م</span></span>
+              <span class="block text-[10px] text-indigo-200 font-bold num-font whitespace-nowrap">${sub.quota} GB</span>
+            </div>
+          </div>
+          <div class="flex items-center justify-between pt-2 border-t border-slate-700/70 text-[11px] gap-1">
+            <div class="flex items-center gap-1">
+              <span class="text-[10px] ${!isPaid ? "text-rose-200 font-bold" : (isExpiringSoon ? "text-yellow-200 font-bold" : "text-emerald-300 font-bold")}">
+                ${!isPaid ? "❌ متبقي عليه" : (isExpiringSoon ? "⚠ مشرف على الانتهاء" : "✓ تم الدفع")}
+              </span>
+              <span class="text-slate-500">•</span>
+              <span class="text-[10px] text-slate-300">تجديد: يوم ${day}</span>
+            </div>
+            <div class="flex items-center gap-1">
+              <button type="button" data-action="profile" data-id="${sub.id}" class="px-2 py-1 rounded-lg bg-[#D4AF37]/20 hover:bg-[#D4AF37]/30 text-[#F3CE68] font-extrabold flex items-center gap-1 transition text-[10px]" title="ملف المشترك">
+                <i class="fa-regular fa-id-card"></i>
+                <span>ملف المشترك</span>
+              </button>
+              <button type="button" data-action="whatsapp" data-id="${sub.id}" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold flex items-center gap-1 transition shadow text-[10px]" title="إرسال رسالة تذكير عبر واتساب">
+                <i class="fa-brands fa-whatsapp text-xs"></i>
+                <span>واتساب</span>
+              </button>
+              <button type="button" data-action="sms" data-id="${sub.id}" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-blue-300 border border-slate-700 transition text-[10px]" title="إرسال رسالة SMS عادية">
+                <i class="fa-solid fa-comment-sms"></i>
+              </button>
+              <button type="button" data-action="edit" data-id="${sub.id}" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition text-[10px]" title="تعديل بيانات المشترك">
+                <i class="fa-solid fa-pen"></i>
+              </button>
+              <button type="button" data-action="delete" data-id="${sub.id}" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-500 hover:text-rose-400 border border-slate-700 transition text-[10px]" title="حذف المشترك">
+                <i class="fa-solid fa-trash-can"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderUnpaidBroadcastModal() {
+      const container = document.getElementById("unpaidBroadcastListContainer");
+      const totalEl = document.getElementById("unpaidModalTotalAmt");
+      if (!container) return;
+
+      const unpaidSubs = sortSubscribersArray(appData.subscribers.filter(s => !s.paid));
+      const totalUnpaid = unpaidSubs.reduce((acc, s) => acc + (Number(s.price) || 0), 0);
+      if (totalEl) totalEl.textContent = `${fmtNum(totalUnpaid)} ج.م (${unpaidSubs.length} مشترك)`;
+
+      if (unpaidSubs.length === 0) {
+        container.innerHTML = `
+          <div class="p-6 text-center text-slate-400 space-y-2">
+            <i class="fa-solid fa-circle-check text-emerald-400 text-3xl"></i>
+            <h4 class="font-bold text-white">ممتاز! جميع المشتركين مسددين بالكامل</h4>
+            <p class="text-xs">لا توجد أي مبالغ متأخرة حالياً.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = unpaidSubs.map(s => {
+        const line = appData.lines.find(l => l.id === s.lineId) || { name: "خط" };
+        return `
+          <div class="p-2.5 rounded-xl bg-[#1A1D26] border border-rose-400/45 flex items-center justify-between gap-2">
+            <div class="min-w-0 flex-1 overflow-hidden">
+              <div class="sub-name-container font-bold text-white text-xs flex items-center gap-1.5">${getSubscriberStatusDotHTML(s, line)} <span>${s.name}</span> <span class="text-slate-300 text-[10px]">(${line.name})</span></div>
+              <div class="sub-note-container text-[11px] text-rose-200 font-bold mt-0.5">
+                المبلغ: <span class="num-font text-white">${s.price} ج.م</span> • ${s.quota} GB • تجديد: يوم ${s.renewalDay || 1}${s.notes ? ' • ' + s.notes : ''}
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" data-action="whatsapp" data-id="${s.id}" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold flex items-center gap-1 text-xs shadow transition whitespace-nowrap">
+                <i class="fa-brands fa-whatsapp text-sm"></i>
+                <span>مراسلة</span>
+              </button>
+              <button type="button" data-action="toggle-paid" data-id="${s.id}" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold border border-slate-700 transition whitespace-nowrap" title="تأكيد أنه سدد">
+                سدد ✓
+              </button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderMessagePreview() {
+      const previewEl = document.getElementById("msgLivePreview");
+      if (!previewEl) return;
+      const sampleSub = { name: "أحمد علي", quota: 30, price: 310, renewalDay: 1 };
+      previewEl.textContent = generateSubscriberMessage(sampleSub);
+    }
+
+    function renderAll() {
+      syncLineUsageStats();
+      saveAppData();
+      renderKPIs();
+      renderRenewalDayGroups();
+      renderLineFilterChips();
+      renderBottomLineTabs();
+      renderSubscribersList();
+      updateCriticalGbBadges();
+      renderD3LineCharts();
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      let pendingConfirmCallback = null;
+      function showConfirmDialog(title, message, onConfirm) {
+        const modal = document.getElementById("confirmModal");
+        document.getElementById("confirmModalTitle").textContent = title;
+        document.getElementById("confirmModalMessage").textContent = message;
+        pendingConfirmCallback = onConfirm;
+        modal.classList.remove("hidden");
+      }
+
+      document.getElementById("btnConfirmCancel").addEventListener("click", () => {
+        document.getElementById("confirmModal").classList.add("hidden");
+        pendingConfirmCallback = null;
+      });
+
+      document.getElementById("btnConfirmOk").addEventListener("click", () => {
+        document.getElementById("confirmModal").classList.add("hidden");
+        if (typeof pendingConfirmCallback === "function") {
+          pendingConfirmCallback();
+          pendingConfirmCallback = null;
+        }
+      });
+
+      loadAppData();
+      renderAll();
+
+      const btnCal1 = document.getElementById("btnCalendarDay1");
+      const btnCal16 = document.getElementById("btnCalendarDay16");
+      if (btnCal1) btnCal1.addEventListener("click", () => exportCalendarIcsForDay(1));
+      if (btnCal16) btnCal16.addEventListener("click", () => exportCalendarIcsForDay(16));
+
+      const searchInput = document.getElementById("searchInput");
+      if (searchInput) {
+        searchInput.addEventListener("input", (e) => {
+          searchQuery = e.target.value;
+          renderSubscribersList();
+        });
+      }
+
+      const homeQuickInput = document.getElementById("homeQuickSearchInput");
+      const homeQuickClear = document.getElementById("btnClearHomeQuickSearch");
+      if (homeQuickInput) {
+        homeQuickInput.addEventListener("input", () => {
+          renderSubscribersList();
+        });
+      }
+      if (homeQuickClear && homeQuickInput) {
+        homeQuickClear.addEventListener("click", () => {
+          homeQuickInput.value = "";
+          renderSubscribersList();
+        });
+      }
+
+      document.querySelectorAll(".filter-status-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".filter-status-btn").forEach(b => {
+            b.className = "filter-status-btn px-3 py-1.5 rounded-lg text-xs font-black transition text-slate-300 hover:bg-slate-900";
+          });
+          btn.className = "filter-status-btn px-3 py-1.5 rounded-lg text-xs font-black transition bg-indigo-600 text-white shadow";
+          currentFilterStatus = btn.getAttribute("data-filter-status");
+          renderSubscribersList();
+        });
+      });
+
+      document.querySelectorAll(".filter-day-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".filter-day-btn").forEach(b => {
+            b.className = "filter-day-btn px-2.5 py-1.5 rounded-lg text-xs font-black transition text-slate-300 hover:bg-slate-900";
+          });
+          btn.className = "filter-day-btn px-2.5 py-1.5 rounded-lg text-xs font-black transition bg-slate-800 text-white";
+          currentFilterDay = btn.getAttribute("data-filter-day");
+          renderSubscribersList();
+        });
+      });
+
+      const chipsContainer = document.getElementById("lineFilterChipsContainer");
+      if (chipsContainer) {
+        chipsContainer.addEventListener("click", (e) => {
+          const chip = e.target.closest("[data-filter-line]");
+          if (!chip) return;
+          currentFilterLine = chip.getAttribute("data-filter-line");
+          renderLineFilterChips();
+          renderSubscribersList();
+        });
+      }
+
+      const msgModal = document.getElementById("msgSettingsModal");
+      const openMsgModalBtn = document.getElementById("btnOpenMsgSettingsModal");
+      const closeMsgModalBtn = document.getElementById("btnCloseMsgSettingsModal");
+
+      function openMsgModal() {
+        if (!msgModal) return;
+        document.getElementById("inputCashNumber").value = appData.settings.cashNumber || "01558812534";
+        document.getElementById("inputCashOwnerName").value = appData.settings.cashOwnerName || "فودافون كاش أو إنستاباي";
+        document.getElementById("textareaMsgTemplate").value = appData.settings.msgTemplate;
+        renderMessagePreview();
+        msgModal.classList.remove("hidden");
+      }
+
+      if (openMsgModalBtn) openMsgModalBtn.addEventListener("click", openMsgModal);
+      if (closeMsgModalBtn) closeMsgModalBtn.addEventListener("click", () => msgModal.classList.add("hidden"));
+
+      const tplArea = document.getElementById("textareaMsgTemplate");
+      const cashInp = document.getElementById("inputCashNumber");
+      const cashOwnerInp = document.getElementById("inputCashOwnerName");
+
+      [tplArea, cashInp, cashOwnerInp].forEach(el => {
+        if (el) el.addEventListener("input", () => {
+          appData.settings.cashNumber = cashInp.value;
+          appData.settings.cashOwnerName = cashOwnerInp.value;
+          appData.settings.msgTemplate = tplArea.value;
+          renderMessagePreview();
+        });
+      });
+
+      document.getElementById("btnTplReminder").addEventListener("click", () => {
+        tplArea.value = "مرحباً يا {الاسم} 🌹\nنود تذكيرك بميعاد تجديد باقة الإنترنت ({الجيجات} جيجا).\nالمبلغ المطلوب: {المبلغ} ج.م.\nميعاد التجديد: يوم {ميعاد_التجديد} من الشهر.\nيرجى التحويل على {رقم_الكاش} ({اسم_الكاش}).\nوشكراً لك مقدماً 🙏";
+        appData.settings.msgTemplate = tplArea.value;
+        renderMessagePreview();
+      });
+
+      document.getElementById("btnTplUrgent").addEventListener("click", () => {
+        tplArea.value = "تنبيه هام يا {الاسم} ⚠️\nبخصوص باقة النت ({الجيجات} جيجا)، متبقي عليك مبلغ {المبلغ} ج.م بمناسبة تجديد الخط.\nيرجى سرعة السداد اليوم على رقم {رقم_الكاش} ({اسم_الكاش}) لضمان استمرار الخدمة دون انقطاع.\nشكراً لتفهمك 🤝";
+        appData.settings.msgTemplate = tplArea.value;
+        renderMessagePreview();
+      });
+
+      document.getElementById("btnTplThanks").addEventListener("click", () => {
+        tplArea.value = "أهلاً يا {الاسم} ✅\nتم استلام مبلغ {المبلغ} ج.م بنجاح، وتجديد باقتك ({الجيجات} جيجا).\nشكراً لالتزامك بالسداد في الموعد 🌹";
+        appData.settings.msgTemplate = tplArea.value;
+        renderMessagePreview();
+      });
+
+      document.getElementById("btnSaveMsgSettings").addEventListener("click", () => {
+        appData.settings.cashNumber = cashInp.value;
+        appData.settings.cashOwnerName = cashOwnerInp.value;
+        appData.settings.msgTemplate = tplArea.value;
+        saveAppData();
+        msgModal.classList.add("hidden");
+        showToast("تم حفظ صيغة الرسالة ورقم الكاش بنجاح!");
+      });
+
+      const unpaidModal = document.getElementById("unpaidBroadcastModal");
+      const openUnpaidBtn = document.getElementById("btnOpenUnpaidBroadcastModal");
+      const closeUnpaidBtn = document.getElementById("btnCloseUnpaidModal");
+
+      if (openUnpaidBtn) openUnpaidBtn.addEventListener("click", () => {
+        renderUnpaidBroadcastModal();
+        unpaidModal.classList.remove("hidden");
+      });
+      if (closeUnpaidBtn) closeUnpaidBtn.addEventListener("click", () => unpaidModal.classList.add("hidden"));
+
+      function copyUnpaidText() {
+        const unpaid = appData.subscribers.filter(s => !s.paid);
+        if (unpaid.length === 0) {
+          showToast("الجميع مسددين بالفعل!");
+          return;
+        }
+        let text = "📋 كشف المشتركين المتأخرين عن سداد باقة النت:\n";
+        unpaid.forEach((s, i) => {
+          text += `${i + 1}. ${s.name} - مطلوب: ${s.price} ج (${s.quota} GB) - هاتف: ${s.phone}\n`;
+        });
+        const total = unpaid.reduce((a, s) => a + (Number(s.price) || 0), 0);
+        text += `\nإجمالي المتأخرات: ${total} ج.م\nللسداد على: ${appData.settings.cashNumber}`;
+
+        if (navigator.clipboard) {
+          navigator.clipboard.writeText(text).then(() => showToast("تم نسخ كشف المتأخرين للحافظة!"));
+        } else {
+          showToast("تم تحديد النص للنسخ");
+        }
+      }
+
+      const btnCopyUnpaid = document.getElementById("btnCopyUnpaidList");
+      const btnCopyUnpaidModal = document.getElementById("btnCopyUnpaidTextModal");
+      if (btnCopyUnpaid) btnCopyUnpaid.addEventListener("click", copyUnpaidText);
+      if (btnCopyUnpaidModal) btnCopyUnpaidModal.addEventListener("click", copyUnpaidText);
+
+      const apkModal = document.getElementById("apkGuideModal");
+      const openApkBtn = document.getElementById("btnOpenApkModal");
+      const closeApkBtn = document.getElementById("btnCloseApkModal");
+      const closeApkBottom = document.getElementById("btnCloseApkModalBottom");
+
+      if (openApkBtn) openApkBtn.addEventListener("click", () => apkModal.classList.remove("hidden"));
+      if (closeApkBtn) closeApkBtn.addEventListener("click", () => apkModal.classList.add("hidden"));
+      if (closeApkBottom) closeApkBottom.addEventListener("click", () => apkModal.classList.add("hidden"));
+
+      const subModal = document.getElementById("subFormModal");
+      const openAddSubBtn = document.getElementById("btnOpenAddSubModal");
+      const closeSubModalBtn = document.getElementById("btnCloseSubFormModal");
+      const cancelSubModalBtn = document.getElementById("btnCancelSubForm");
+      const subForm = document.getElementById("subForm");
+
+      function populateGroupSelect(selectedLineId) {
+        const sel = document.getElementById("subFormGroup");
+        if (!sel) return;
+        sel.innerHTML = appData.lines.map(l => `<option value="${l.id}" ${l.id === selectedLineId ? "selected" : ""}>${l.name} (${l.quota})</option>`).join("");
+      }
+
+      function openSubModalForAdd() {
+        document.getElementById("subFormTitle").textContent = "إضافة مشترك جديد";
+        document.getElementById("subFormId").value = "";
+        document.getElementById("subFormName").value = "";
+        const subNumInput = document.getElementById("subFormSubscriptionNumber");
+        if (subNumInput) subNumInput.value = "";
+        document.getElementById("subFormPhone").value = "";
+        document.getElementById("subFormQuota").value = "30";
+        document.getElementById("subFormPrice").value = "310";
+        document.getElementById("subFormRenewalDay").value = "1";
+        document.getElementById("subFormPaid").value = "false";
+        document.getElementById("subFormNotes").value = "";
+        const lblSel = document.getElementById("subFormLabelColor");
+        if (lblSel) lblSel.value = "none";
+        const remChk = document.getElementById("subFormReminder48h");
+        if (remChk) remChk.checked = false;
+        populateGroupSelect(appData.lines[0]?.id);
+        subModal.classList.remove("hidden");
+      }
+
+      function openSubModalForEdit(subId) {
+        const sub = appData.subscribers.find(s => s.id === subId);
+        if (!sub) return;
+        document.getElementById("subFormTitle").textContent = `تعديل بيانات: ${sub.name}`;
+        document.getElementById("subFormId").value = sub.id;
+        document.getElementById("subFormName").value = sub.name;
+        const subNumInput = document.getElementById("subFormSubscriptionNumber");
+        if (subNumInput) subNumInput.value = sub.subscriptionNumber || sub.phone || "";
+        document.getElementById("subFormPhone").value = sub.phone;
+        document.getElementById("subFormQuota").value = sub.quota;
+        document.getElementById("subFormPrice").value = sub.price;
+        document.getElementById("subFormRenewalDay").value = String(sub.renewalDay || 1);
+        document.getElementById("subFormPaid").value = String(sub.paid);
+        document.getElementById("subFormNotes").value = sub.notes || "";
+        const lblSel = document.getElementById("subFormLabelColor");
+        if (lblSel) lblSel.value = sub.labelColor || "none";
+        const remChk = document.getElementById("subFormReminder48h");
+        if (remChk) remChk.checked = Boolean(sub.reminderEnabled);
+        populateGroupSelect(sub.lineId);
+        subModal.classList.remove("hidden");
+      }
+
+      const btnTestSubReminderNow = document.getElementById("btnTestSubReminderNow");
+      if (btnTestSubReminderNow) {
+        btnTestSubReminderNow.addEventListener("click", () => {
+          const name = document.getElementById("subFormName").value.trim() || "مشترك تجريبي";
+          const quota = Number(document.getElementById("subFormQuota").value) || 30;
+          const price = Number(document.getElementById("subFormPrice").value) || 310;
+          const renewalDay = Number(document.getElementById("subFormRenewalDay").value) || 1;
+          if (window.AndroidBridge && window.AndroidBridge.testSubscriberReminder) {
+            window.AndroidBridge.testSubscriberReminder(name, quota, price, renewalDay);
+          }
+          showToast("تم إرسال إشعار تجريبي الآن 🔔");
+        });
+      }
+
+      if (openAddSubBtn) openAddSubBtn.addEventListener("click", openSubModalForAdd);
+      if (closeSubModalBtn) closeSubModalBtn.addEventListener("click", () => subModal.classList.add("hidden"));
+      if (cancelSubModalBtn) cancelSubModalBtn.addEventListener("click", () => subModal.classList.add("hidden"));
+
+      if (subForm) {
+        subForm.addEventListener("submit", (e) => {
+          e.preventDefault();
+          const sid = document.getElementById("subFormId").value;
+          const name = document.getElementById("subFormName").value.trim();
+          const subscriptionNumber = (document.getElementById("subFormSubscriptionNumber")?.value || "").trim();
+          const phone = document.getElementById("subFormPhone").value.trim();
+          const lineId = document.getElementById("subFormGroup").value;
+          const quota = Number(document.getElementById("subFormQuota").value) || 30;
+          const price = Number(document.getElementById("subFormPrice").value) || 300;
+          const renewalDay = Number(document.getElementById("subFormRenewalDay").value) || 1;
+          const paid = document.getElementById("subFormPaid").value === "true";
+          const notes = document.getElementById("subFormNotes").value.trim();
+          const labelColor = document.getElementById("subFormLabelColor")?.value || "none";
+          const reminderEnabled = Boolean(document.getElementById("subFormReminder48h")?.checked);
+          const targetId = sid || ("s_" + Date.now());
+
+          if (sid) {
+            const idx = appData.subscribers.findIndex(s => s.id === sid);
+            if (idx !== -1) {
+              appData.subscribers[idx] = { ...appData.subscribers[idx], id: sid, lineId, name, phone, subscriptionNumber, quota, price, paid, renewalDay, notes, reminderEnabled, labelColor };
+              showToast(`تم تعديل بيانات المشترك: ${name}${reminderEnabled ? " 🔔 (تمت جدولة تذكير 48س)" : ""}`);
+            }
+          } else {
+            const newSub = { id: targetId, lineId, name, phone, subscriptionNumber, quota, price, paid, renewalDay, notes, reminderEnabled, labelColor };
+            appData.subscribers.push(newSub);
+            showToast(`تمت إضافة المشترك: ${name} بنجاح!${reminderEnabled ? " 🔔 (تمت جدولة تذكير 48س)" : ""}`);
+          }
+
+          if (window.AndroidBridge && window.AndroidBridge.scheduleSubscriberReminder) {
+            window.AndroidBridge.scheduleSubscriberReminder(targetId, name, quota, price, renewalDay, reminderEnabled);
+          }
+
+          renderAll();
+          subModal.classList.add("hidden");
+        });
+      }
+
+      const bottomTabsNav = document.getElementById("bottomLineTabsContainer");
+      if (bottomTabsNav) {
+        bottomTabsNav.addEventListener("click", (e) => {
+          const btn = e.target.closest("[data-bottom-line]");
+          if (!btn) return;
+          currentFilterLine = btn.getAttribute("data-bottom-line");
+          renderAll();
+          btn.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+          const listContainer = document.getElementById("subscribersListContainer");
+          if (listContainer) listContainer.scrollIntoView({ behavior: "smooth", block: "start" });
+        });
+      }
+
+      const lineModal = document.getElementById("lineFormModal");
+      const closeLineModalBtn = document.getElementById("btnCloseLineFormModal");
+      const cancelLineModalBtn = document.getElementById("btnCancelLineForm");
+      const openAddLineBtn = document.getElementById("btnOpenAddLineModal");
+      const lineForm = document.getElementById("lineForm");
+      const deleteLineBtn = document.getElementById("btnDeleteLineFromModal");
+
+      function openLineModalForEdit(lineId) {
+        const line = appData.lines.find(l => l.id === lineId);
+        if (!line) return;
+        document.getElementById("lineFormTitle").textContent = `تعديل سعة وسعر: ${line.name}`;
+        document.getElementById("lineFormId").value = line.id;
+        document.getElementById("lineFormName").value = line.name;
+        document.getElementById("lineFormQuota").value = parseLineQuota(line.quota);
+        document.getElementById("lineFormCost").value = parseLineCost(line.cost);
+        document.getElementById("lineFormRenewalDay").value = String(line.renewalDay || 1);
+
+        const subs = appData.subscribers.filter(s => s.lineId === line.id);
+        const subsQuota = subs.reduce((a, s) => a + (Number(s.quota) || 0), 0);
+        const subsRevenue = subs.reduce((a, s) => a + (Number(s.price) || 0), 0);
+        const statsBox = document.getElementById("lineEditStatsBox");
+        if (statsBox) {
+          statsBox.innerHTML = `
+            <div class="flex justify-between"><span>المشتركون على هذا الخط:</span><strong class="text-white">${subs.length} مشترك</strong></div>
+            <div class="flex justify-between"><span>إجمالي جيجات المشتركين الحالية:</span><strong class="text-indigo-300 num-font">${subsQuota} GB</strong></div>
+            <div class="flex justify-between"><span>إجمالي تحصيل المشتركين:</span><strong class="text-amber-300 num-font">${fmtNum(subsRevenue)} ج.م</strong></div>
+          `;
+        }
+        if (deleteLineBtn) deleteLineBtn.classList.remove("hidden");
+        lineModal.classList.remove("hidden");
+      }
+
+      function openLineModalForAdd() {
+        document.getElementById("lineFormTitle").textContent = "إضافة خط راوتر أساسي جديد";
+        document.getElementById("lineFormId").value = "";
+        document.getElementById("lineFormName").value = "";
+        document.getElementById("lineFormQuota").value = "140";
+        document.getElementById("lineFormCost").value = "1500";
+        document.getElementById("lineFormRenewalDay").value = "1";
+        const statsBox = document.getElementById("lineEditStatsBox");
+        if (statsBox) statsBox.innerHTML = "<p class='text-slate-400'>أدخل اسم الخط وسعة الباقة وتكلفتها لإضافته فوراً للتابات والشاشة.</p>";
+        if (deleteLineBtn) deleteLineBtn.classList.add("hidden");
+        lineModal.classList.remove("hidden");
+      }
+
+      if (openAddLineBtn) openAddLineBtn.addEventListener("click", openLineModalForAdd);
+      if (closeLineModalBtn) closeLineModalBtn.addEventListener("click", () => lineModal.classList.add("hidden"));
+      if (cancelLineModalBtn) cancelLineModalBtn.addEventListener("click", () => lineModal.classList.add("hidden"));
+
+      if (lineForm) {
+        lineForm.addEventListener("submit", (e) => {
+          e.preventDefault();
+          const lid = document.getElementById("lineFormId").value;
+          const name = document.getElementById("lineFormName").value.trim();
+          const quota = Number(document.getElementById("lineFormQuota").value) || 100;
+          const cost = Number(document.getElementById("lineFormCost").value) || 1000;
+          const renewalDay = Number(document.getElementById("lineFormRenewalDay").value) || 1;
+
+          if (lid) {
+            const idx = appData.lines.findIndex(l => l.id === lid);
+            if (idx !== -1) {
+              appData.lines[idx].name = name;
+              appData.lines[idx].quota = quota;
+              appData.lines[idx].cost = cost;
+              appData.lines[idx].renewalDay = renewalDay;
+              showToast(`تم تحديث سعة (${quota} GB) وسعر (${cost} ج) للخط بنجاح!`);
+            }
+          } else {
+            const newLine = { id: "l_" + Date.now(), name, quota, cost, renewalDay };
+            appData.lines.push(newLine);
+            currentFilterLine = newLine.id;
+            showToast(`تمت إضافة ${name} إلى الخطوط والتابات بنجاح!`);
+          }
+
+          renderAll();
+          lineModal.classList.add("hidden");
+        });
+      }
+
+      if (deleteLineBtn) {
+        deleteLineBtn.addEventListener("click", () => {
+          const lid = document.getElementById("lineFormId").value;
+          const line = appData.lines.find(l => l.id === lid);
+          if (!line) return;
+          const subs = appData.subscribers.filter(s => s.lineId === lid);
+          showConfirmDialog(
+            "حذف الخط الأساسي",
+            `هل أنت متأكد من حذف "${line.name}"؟ سيتم حذف الخط (يوجد عليه ${subs.length} مشترك).`,
+            () => {
+              appData.lines = appData.lines.filter(l => l.id !== lid);
+              appData.subscribers.forEach(s => {
+                if (s.lineId === lid) s.lineId = appData.lines[0]?.id || "other";
+              });
+              currentFilterLine = "all";
+              renderAll();
+              lineModal.classList.add("hidden");
+              showToast(`تم حذف الخط ${line.name}`);
+            }
+          );
+        });
+      }
+
+      document.getElementById("btnResetToDefaults").addEventListener("click", () => {
+        showConfirmDialog("استعادة البيانات الأصلية", "هل تريد استعادة جميع بيانات الشيت الأصلية والـ 51 مشتركاً؟", () => {
+          appData = getDefaultAppData();
+          renderAll();
+          showToast("تمت استعادة جميع البيانات الأصلية بنجاح!");
+        });
+      });
+
+      document.body.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-action]");
+        if (!btn) return;
+        const action = btn.getAttribute("data-action");
+        const id = btn.getAttribute("data-id");
+
+        if (action === "back-to-home") {
+          currentFilterLine = "all";
+          currentFilterStatus = "all";
+          searchQuery = "";
+          highlightedSubId = "";
+          const searchInpEl = document.getElementById("searchInput");
+          if (searchInpEl) searchInpEl.value = "";
+          renderAll();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        } else if (action === "open-subscriber-in-group") {
+          const lineId = btn.getAttribute("data-line-id") || "";
+          const subId = btn.getAttribute("data-sub-id") || "";
+          const targetSub = appData.subscribers.find(s => s.id === subId);
+          const resolvedLineId = lineId || (targetSub ? targetSub.lineId : "");
+          const targetLine = appData.lines.find(l => l.id === resolvedLineId || l.name === resolvedLineId);
+          if (targetLine) {
+            expandedGroupDay = Number(targetLine.renewalDay || 1) === 1 ? 1 : 16;
+          } else if (targetSub) {
+            expandedGroupDay = Number(targetSub.renewalDay || 1) === 1 ? 1 : 16;
+          }
+          currentFilterLine = targetLine ? targetLine.id : resolvedLineId;
+          currentFilterStatus = "all";
+          searchQuery = "";
+          highlightedSubId = subId;
+          const searchInpEl = document.getElementById("searchInput");
+          if (searchInpEl) searchInpEl.value = "";
+          const quickSearchInpEl = document.getElementById("homeQuickSearchInput");
+          if (quickSearchInpEl) quickSearchInpEl.value = "";
+          renderAll();
+          const subCardEl = subId ? document.getElementById("sub_card_" + subId) : null;
+          const targetSection = subCardEl || document.getElementById("mainSubscribersSection") || document.getElementById("renewalDayGroupsContainer");
+          if (targetSection) targetSection.scrollIntoView({ behavior: "smooth", block: "center" });
+          if (subId) {
+            setTimeout(() => {
+              if (highlightedSubId === subId) {
+                highlightedSubId = "";
+                const activeEl = document.getElementById("sub_card_" + subId);
+                if (activeEl) {
+                  activeEl.classList.remove("ring-2", "ring-[#D4AF37]/60", "border-[#D4AF37]");
+                }
+              }
+            }, 4500);
+          }
+        } else if (action === "open-line-group") {
+          if (!id) return;
+          const targetLine = appData.lines.find(l => l.id === id);
+          if (targetLine) {
+            expandedGroupDay = Number(targetLine.renewalDay || 1) === 1 ? 1 : 16;
+          }
+          currentFilterLine = id;
+          currentFilterStatus = "all";
+          searchQuery = "";
+          highlightedSubId = "";
+          const searchInpEl = document.getElementById("searchInput");
+          if (searchInpEl) searchInpEl.value = "";
+          const quickSearchInpEl = document.getElementById("homeQuickSearchInput");
+          if (quickSearchInpEl) quickSearchInpEl.value = "";
+          renderAll();
+          const targetSection = document.getElementById("mainSubscribersSection") || document.getElementById("renewalDayGroupsContainer");
+          if (targetSection) targetSection.scrollIntoView({ behavior: "smooth", block: "start" });
+        } else if (action === "edit-line") {
+          openLineModalForEdit(id);
+        } else if (action === "whatsapp") {
+          openWhatsAppForSubscriber(id);
+        } else if (action === "sms") {
+          openSmsForSubscriber(id);
+        } else if (action === "toggle-paid") {
+          const sub = appData.subscribers.find(s => s.id === id);
+          if (sub) {
+            sub.paid = !sub.paid;
+            renderAll();
+            renderUnpaidBroadcastModal();
+            showToast(sub.paid ? `تم تأكيد سداد: ${sub.name} (${sub.price} ج)` : `تم تحويل ${sub.name} إلى غير مسدد`);
+          }
+        } else if (action === "profile") {
+          openSubscriberModalForAppSub(id);
+        } else if (action === "edit") {
+          openSubModalForEdit(id);
+        } else if (action === "delete") {
+          const sub = appData.subscribers.find(s => s.id === id);
+          if (sub) {
+            showConfirmDialog("حذف مشترك", `هل أنت متأكد من حذف المشترك "${sub.name}"؟`, () => {
+              appData.subscribers = appData.subscribers.filter(s => s.id !== id);
+              renderAll();
+              showToast(`تم حذف المشترك ${sub.name}`);
+            });
+          }
+        }
+      });
+
+      const waModal = document.getElementById("whatsappCustomPhoneModal");
+      const closeWaBtn = document.getElementById("btnCloseWaModal");
+      const cancelWaBtn = document.getElementById("btnCancelWaModal");
+      const confirmWaBtn = document.getElementById("btnConfirmSendWaModal");
+      if (closeWaBtn) closeWaBtn.addEventListener("click", () => waModal.classList.add("hidden"));
+      if (cancelWaBtn) cancelWaBtn.addEventListener("click", () => waModal.classList.add("hidden"));
+      if (confirmWaBtn) {
+        confirmWaBtn.addEventListener("click", () => {
+          const rawPhone = document.getElementById("waModalPhoneInput").value.trim();
+          const msg = document.getElementById("waModalMsgInput").value;
+          const savePhone = document.getElementById("waModalSavePhoneChk").checked;
+          const sub = appData.subscribers.find(s => s.id === activeWhatsAppSubId);
+          if (sub && savePhone && rawPhone) {
+            sub.phone = rawPhone;
+            renderAll();
+          }
+          waModal.classList.add("hidden");
+          const cleanPhone = cleanEgyptianPhone(rawPhone || (sub ? sub.phone : ""));
+          window.location.href = `whatsapp://send?phone=${cleanPhone}&text=${encodeURIComponent(msg)}`;
+        });
+      }
+
+      const groupsContainer = document.getElementById("renewalDayGroupsContainer");
+      if (groupsContainer) {
+        groupsContainer.addEventListener("click", (e) => {
+          const toggleBtn = e.target.closest("[data-toggle-group-day]");
+          if (toggleBtn) {
+            const day = Number(toggleBtn.getAttribute("data-toggle-group-day"));
+            expandedGroupDay = expandedGroupDay === day ? null : day;
+            currentFilterDay = expandedGroupDay ? String(expandedGroupDay) : "all";
+            if (!expandedGroupDay) currentFilterLine = "all";
+            renderAll();
+            return;
+          }
+          const btn = e.target.closest("[data-filter-line]");
+          if (!btn) return;
+          const lid = btn.getAttribute("data-filter-line");
+          currentFilterLine = currentFilterLine === lid ? "all" : lid;
+          renderAll();
+        });
+      }
+    });
+
+    // === We Gold: Subscriber Profile, Monthly Renewal Overdue Report & Subscription Calculator ===
+    let globalSubscribers = [];
+    try {
+      const savedWeGold = localStorage.getItem('weGold_subs');
+      globalSubscribers = savedWeGold ? JSON.parse(savedWeGold) : [];
+      if (!Array.isArray(globalSubscribers)) globalSubscribers = [];
+    } catch (e) {
+      globalSubscribers = [];
+    }
+
+    let wgSelectedOverdueMonths = 0;
+    let wgSelectedCalcIds = new Set();
+    let wgManualExpr = '';
+    let wgManualPadOpen = false;
+
+    function persistGlobalSubscribers() {
+      try {
+        localStorage.setItem('weGold_subs', JSON.stringify(globalSubscribers));
+      } catch (e) {
+        console.warn('Could not save weGold_subs:', e);
+      }
+    }
+
+    function escapeWeGoldHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function parseWeGoldDate(dateStr) {
+      if (!dateStr) return null;
+      const parts = String(dateStr).trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (parts) {
+        return new Date(Number(parts[1]), Number(parts[2]) - 1, Number(parts[3]), 0, 0, 0, 0);
+      }
+      const parsed = new Date(dateStr);
+      return Number.isNaN(parsed.getTime()) ? null : parsed;
+    }
+
+    function addOneMonthWeGoldDate(dateStr) {
+      const base = parseWeGoldDate(dateStr);
+      if (!base) return dateStr || '';
+      const targetDay = base.getDate();
+      const next = new Date(base.getFullYear(), base.getMonth() + 1, 1);
+      const lastDayOfNextMonth = new Date(next.getFullYear(), next.getMonth() + 1, 0).getDate();
+      next.setDate(Math.min(targetDay, lastDayOfNextMonth));
+      const y = next.getFullYear();
+      const m = String(next.getMonth() + 1).padStart(2, '0');
+      const d = String(next.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function formatWeGoldWaPhone(whatsapp) {
+      const digits = String(whatsapp || '').replace(/[^0-9]/g, '');
+      if (!digits) return '';
+      if (digits.startsWith('20')) return digits;
+      if (digits.startsWith('0')) return '2' + digits;
+      return '20' + digits;
+    }
+
+    function toggleWeGoldQuickDays() {
+      const row = document.getElementById('wgQuickRenewalDaysRow');
+      if (!row) return;
+      row.style.display = row.style.display === 'flex' ? 'none' : 'flex';
+    }
+
+    function setWeGoldRenewalDayQuick(day) {
+      const dateEl = document.getElementById('subDate');
+      if (dateEl) dateEl.value = `يوم ${day} من كل شهر`;
+      const row = document.getElementById('wgQuickRenewalDaysRow');
+      if (row) row.style.display = 'none';
+    }
+
+    function toggleWeGoldAdvanced() {
+      const sec = document.getElementById('wgAdvancedSection');
+      const chev = document.getElementById('wgAdvancedChevron');
+      if (!sec) return;
+      const open = sec.style.display === 'block';
+      sec.style.display = open ? 'none' : 'block';
+      if (chev) chev.className = open ? 'fa-solid fa-chevron-down' : 'fa-solid fa-chevron-up';
+    }
+
+    function setWeGoldOverdueStatus(months) {
+      wgSelectedOverdueMonths = months;
+      [0, 1, 2].forEach(m => {
+        const el = document.getElementById('wgStatusPill' + m);
+        if (!el) return;
+        el.className = 'wg-status-pill';
+        if (m === months) {
+          el.classList.add(m === 0 ? 'active-gold' : (m === 1 ? 'active-amber' : 'active-rose'));
+        }
+      });
+      recalcWeGoldProfileTotal();
+    }
+
+    function recalcWeGoldProfileTotal() {
+      const includeBase = document.getElementById('wgIncludeBaseChk')?.checked;
+      const includeExtra = document.getElementById('wgIncludeExtraChk')?.checked;
+      const basePrice = Number(document.getElementById('wgBasePriceInput')?.value) || 0;
+      const extraPrice = Number(document.getElementById('wgExtraPriceInput')?.value) || 0;
+      const total = (includeBase ? basePrice : 0) + (includeExtra ? extraPrice : 0);
+
+      const box = document.getElementById('wgTotalDueBox');
+      if (box) box.textContent = `إجمالي المستحق: ${fmtNum(total)} ج.م`;
+
+      const summaryTxt = document.getElementById('wgAdvancedSummaryText');
+      if (summaryTxt) {
+        const delayLabel = wgSelectedOverdueMonths === 0 ? 'منتظم' : (wgSelectedOverdueMonths === 1 ? 'متأخر شهر' : 'متأخر شهرين');
+        summaryTxt.textContent = `حالة السداد والباقة: ${delayLabel} • ${fmtNum(total)} ج.م`;
+      }
+
+      const badge = document.getElementById('wgPackageSummaryBadge');
+      if (badge) {
+        if (includeBase && includeExtra) badge.textContent = 'الأساسية + إضافية';
+        else if (includeExtra) badge.textContent = 'باقة إضافية';
+        else if (includeBase) badge.textContent = 'الباقة الأساسية';
+        else badge.textContent = 'لم يتم تحديد باقة';
+      }
+      return total;
+    }
+
+    let wgSelectedCardLabel = 'none';
+
+    function setWeGoldCardLabel(labelId) {
+      wgSelectedCardLabel = labelId || 'none';
+      const noneBtn = document.getElementById('wgCardLabelNone');
+      const vipBtn = document.getElementById('wgCardLabelVip');
+      const urgentBtn = document.getElementById('wgCardLabelUrgent');
+      if (noneBtn) {
+        const active = wgSelectedCardLabel === 'none';
+        noneBtn.style.background = active ? 'rgba(212,175,55,0.16)' : '#141418';
+        noneBtn.style.border = active ? '1.5px solid rgba(212,175,55,0.75)' : '1px solid rgba(255,255,255,0.1)';
+      }
+      if (vipBtn) {
+        const active = wgSelectedCardLabel === 'vip';
+        vipBtn.style.background = active ? '#2B220F' : '#141418';
+        vipBtn.style.border = active ? '1.5px solid #D4AF37' : '1px solid rgba(255,255,255,0.1)';
+      }
+      if (urgentBtn) {
+        const active = wgSelectedCardLabel === 'urgent';
+        urgentBtn.style.background = active ? '#2D141C' : '#141418';
+        urgentBtn.style.border = active ? '1.5px solid #F43F5E' : '1px solid rgba(255,255,255,0.1)';
+      }
+    }
+
+    function openSubscriberModal() {
+      document.getElementById('wgEditingAppSubId').value = '';
+      document.getElementById('wgProfileModalTitle').textContent = 'ملف المشترك';
+      const nameEl = document.getElementById('subName');
+      const numEl = document.getElementById('subNumber');
+      const dateEl = document.getElementById('subDate');
+      const waEl = document.getElementById('subWhatsapp');
+      if (nameEl) nameEl.value = '';
+      if (numEl) numEl.value = '';
+      if (dateEl) dateEl.value = new Date().toISOString().slice(0, 10);
+      if (waEl) waEl.value = '';
+      const adv = document.getElementById('wgAdvancedSection');
+      if (adv) adv.style.display = 'none';
+      const quickRow = document.getElementById('wgQuickRenewalDaysRow');
+      if (quickRow) quickRow.style.display = 'none';
+
+      document.getElementById('wgIncludeBaseChk').checked = true;
+      document.getElementById('wgIncludeExtraChk').checked = false;
+      document.getElementById('wgBasePriceInput').value = '350';
+      document.getElementById('wgExtraPriceInput').value = '120';
+      setWeGoldCardLabel('none');
+      setWeGoldOverdueStatus(0);
+      recalcWeGoldProfileTotal();
+
+      const modal = document.getElementById('subscriberProfileModal');
+      if (modal) {
+        modal.style.display = 'flex';
+        document.body.style.overflow = 'hidden';
+      }
+    }
+
+    function openSubscriberModalForAppSub(appSubId) {
+      const sub = appData.subscribers.find(s => String(s.id) === String(appSubId));
+      if (!sub) return;
+      document.getElementById('wgEditingAppSubId').value = sub.id;
+      document.getElementById('wgProfileModalTitle').textContent = 'ملف المشترك';
+      document.getElementById('subName').value = sub.name || '';
+      document.getElementById('subNumber').value = sub.subscriptionNumber || sub.phone || '';
+      document.getElementById('subDate').value = `يوم ${sub.renewalDay || 1} من كل شهر`;
+      document.getElementById('subWhatsapp').value = sub.phone || '';
+      const adv = document.getElementById('wgAdvancedSection');
+      if (adv) adv.style.display = 'none';
+      const quickRow = document.getElementById('wgQuickRenewalDaysRow');
+      if (quickRow) quickRow.style.display = 'none';
+
+      document.getElementById('wgIncludeBaseChk').checked = (Number(sub.price) || 0) > 0;
+      document.getElementById('wgIncludeExtraChk').checked = (Number(sub.extraPrice) || 0) > 0;
+      document.getElementById('wgBasePriceInput').value = String(sub.price || 350);
+      document.getElementById('wgExtraPriceInput').value = String(sub.extraPrice || 120);
+      setWeGoldCardLabel((sub.labelColor || 'none').split('|')[0]);
+      setWeGoldOverdueStatus(sub.paid ? 0 : (Number(sub.overdueMonthsCount) >= 2 ? 2 : 1));
+      recalcWeGoldProfileTotal();
+
+      const modal = document.getElementById('subscriberProfileModal');
+      if (modal) {
+        modal.style.display = 'flex';
+        document.body.style.overflow = 'hidden';
+      }
+    }
+
+    function sendWeGoldProfileWhatsApp() {
+      const name = (document.getElementById('subName')?.value || '').trim();
+      const subNum = (document.getElementById('subNumber')?.value || '').trim();
+      const phone = (document.getElementById('subWhatsapp')?.value || '').trim() || subNum;
+      const total = recalcWeGoldProfileTotal();
+      const waPhone = formatWeGoldWaPhone(phone);
+      if (!waPhone) {
+        showToast('برجاء إدخال رقم الواتساب أولاً', 'urgent');
+        return;
+      }
+      const msg = encodeURIComponent(`مرحباً ${name || 'عميلنا العزيز'}، نذكرك بمستحق اشتراك الإنترنت الخاص بك بقيمة ${total} ج.م. شكراً لتعاونكم.`);
+      window.open(`https://wa.me/${waPhone}?text=${msg}`, '_blank');
+    }
+
+    function closeModal(modalId) {
+      const modal = document.getElementById(modalId);
+      if (modal) {
+        modal.style.display = 'none';
+      }
+      const anyOpen = Array.from(document.querySelectorAll('.modal-overlay')).some(el => el.style.display === 'flex');
+      if (!anyOpen) {
+        document.body.style.overflow = '';
+      }
+    }
+
+    function saveSubscriberProfile() {
+      const editingAppSubId = document.getElementById('wgEditingAppSubId')?.value || '';
+      const nameEl = document.getElementById('subName');
+      const numEl = document.getElementById('subNumber');
+      const dateEl = document.getElementById('subDate');
+      const waEl = document.getElementById('subWhatsapp');
+
+      const name = (nameEl?.value || '').trim();
+      const subNum = (numEl?.value || '').trim();
+      const date = (dateEl?.value || '').trim();
+      const whatsapp = (waEl?.value || '').trim();
+      const includeBase = document.getElementById('wgIncludeBaseChk')?.checked;
+      const includeExtra = document.getElementById('wgIncludeExtraChk')?.checked;
+      const basePrice = Number(document.getElementById('wgBasePriceInput')?.value) || 0;
+      const extraPrice = Number(document.getElementById('wgExtraPriceInput')?.value) || 0;
+
+      if (editingAppSubId) {
+        const target = appData.subscribers.find(s => String(s.id) === String(editingAppSubId));
+        if (target) {
+          target.name = name || target.name;
+          target.subscriptionNumber = subNum;
+          target.phone = whatsapp || target.phone || subNum;
+          const dayMatch = date.match(/\d+/);
+          if (dayMatch) {
+            const parsedDay = Number(dayMatch[0]);
+            if (parsedDay >= 1 && parsedDay <= 31) target.renewalDay = parsedDay;
+          }
+          target.price = includeBase ? basePrice : 0;
+          target.extraPrice = includeExtra ? extraPrice : 0;
+          target.paid = wgSelectedOverdueMonths === 0;
+          target.overdueMonthsCount = wgSelectedOverdueMonths;
+          target.labelColor = wgSelectedCardLabel || 'none';
+          renderAll();
+          closeModal('subscriberProfileModal');
+          showToast(`تم حفظ بيانات: ${target.name} بنجاح ✓`);
+          return;
+        }
+      }
+
+      if (!name || !date) {
+        showToast('برجاء إدخال اسم المشترك وتاريخ التجديد.', 'urgent');
+        return;
+      }
+
+      const newSub = {
+        id: 'wg_' + Date.now(),
+        name: name,
+        subNum: subNum,
+        number: subNum,
+        date: date,
+        renewalDate: date,
+        whatsapp: whatsapp,
+        status: 'active',
+        paid: wgSelectedOverdueMonths === 0,
+        overdueMonths: wgSelectedOverdueMonths,
+        basePrice: basePrice,
+        extraPrice: extraPrice,
+        includeBasePackage: !!includeBase,
+        includeExtraPackage: !!includeExtra
+      };
+
+      globalSubscribers.push(newSub);
+      persistGlobalSubscribers();
+      closeModal('subscriberProfileModal');
+      showToast(`تم حفظ ملف المشترك: ${name} بنجاح في We Gold!`);
+    }
+
+    function markGlobalSubscriberPaid(subId) {
+      const target = globalSubscribers.find(u => String(u.id) === String(subId));
+      if (!target) return;
+      target.paid = true;
+      target.overdueMonths = 0;
+      persistGlobalSubscribers();
+      showToast(`تم تأكيد سداد: ${target.name}`);
+      checkMonthlyRenewals();
+    }
+
+    function checkMonthlyRenewals() {
+      const listContainer = document.getElementById('overdueListContainer');
+      const summaryEl = document.getElementById('wgRenewalSummaryBadge');
+      if (!listContainer) return;
+
+      const today = new Date();
+      today.setHours(23, 59, 59, 999);
+
+      const overdue = globalSubscribers.filter(sub => {
+        if (sub.paid) return false;
+        if (sub.status && sub.status !== 'active') return false;
+        const overdueCount = Number(sub.overdueMonths) || 0;
+        const rawDate = sub.date || sub.renewalDate;
+        const dueDate = parseWeGoldDate(rawDate);
+        return overdueCount > 0 || !dueDate || dueDate <= today;
+      });
+
+      const appUnpaid = (appData && Array.isArray(appData.subscribers))
+        ? appData.subscribers.filter(s => !s.paid)
+        : [];
+
+      const totalCount = overdue.length + appUnpaid.length;
+      if (totalCount === 0) {
+        closeModal('renewalReportModal');
+        showToast('لا يوجد مشتركون مستحقون للتجديد في الوقت الحالي.');
+        return;
+      }
+
+      const wgSum = overdue.reduce((acc, s) => {
+        const b = s.includeBasePackage !== false ? (Number(s.basePrice) || 0) : 0;
+        const e = s.includeExtraPackage ? (Number(s.extraPrice) || 0) : 0;
+        return acc + b + e;
+      }, 0);
+      const appSum = appUnpaid.reduce((acc, s) => acc + (Number(s.price) || 0) + (Number(s.extraPrice) || 0), 0);
+      if (summaryEl) {
+        summaryEl.textContent = `إجمالي المتأخرين: ${totalCount} مشترك • ${fmtNum(wgSum + appSum)} ج.م`;
+      }
+
+      const wgHtml = overdue.map(sub => {
+        const phoneForWa = formatWeGoldWaPhone(sub.whatsapp);
+        const subNumber = sub.subNum || sub.number || '';
+        const overdueCount = Number(sub.overdueMonths) || 0;
+        const statusText = overdueCount >= 2
+          ? `متأخر ${overdueCount} شهور`
+          : 'متأخر الشهر الماضي';
+        const amount = (sub.includeBasePackage !== false ? (Number(sub.basePrice) || 0) : 0) + (sub.includeExtraPackage ? (Number(sub.extraPrice) || 0) : 0);
+
+        const msg = encodeURIComponent(
+          `مرحباً ${sub.name || ''}، نذكرك بموعد تجديد اشتراك الإنترنت الخاص بك${subNumber ? ' (' + subNumber + ')' : ''}. برجاء السداد لتجنب انقطاع الخدمة.`
+        );
+        const waLink = phoneForWa ? `https://wa.me/${phoneForWa}?text=${msg}` : '';
+
+        return `
+          <div style="background: #18181B; padding: 12px; border-radius: 16px; display: flex; flex-direction: column; gap: 10px;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <div>
+                <strong style="color: #FAFAFA; font-size: 15px; display: block;">${escapeWeGoldHtml(sub.name)}</strong>
+                ${amount > 0 ? `<span style="color: #F3CE68; font-weight: 800; font-size: 13px;">${fmtNum(amount)} ج.م</span>` : ''}
+              </div>
+              <span style="background: rgba(244, 63, 94, 0.16); color: #FDA4AF; padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700;">${statusText}</span>
+            </div>
+            <div style="display: flex; gap: 8px; align-items: center;">
+              ${waLink ? `<a href="${waLink}" target="_blank" rel="noopener noreferrer" style="flex: 1; background: #10B981; color: #fff; padding: 9px 12px; text-decoration: none; border-radius: 999px; font-size: 12px; font-weight: 800; text-align: center;">تذكير واتساب</a>` : ''}
+              <button type="button" onclick="markGlobalSubscriberPaid('${escapeWeGoldHtml(sub.id)}')" style="background: #141417; color: #F3CE68; border: none; padding: 9px 12px; border-radius: 999px; font-size: 11px; font-weight: 800; cursor: pointer;">تم السداد ✓</button>
+              ${sub.whatsapp ? `<a href="tel:${escapeWeGoldHtml(sub.whatsapp)}" style="width: 36px; height: 36px; border-radius: 50%; background: #141417; color: #D4AF37; display: flex; align-items: center; justify-content: center; text-decoration: none;"><i class="fa-solid fa-phone"></i></a>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const appHtml = appUnpaid.map(sub => {
+        const phoneForWa = formatWeGoldWaPhone(sub.phone);
+        const amount = (Number(sub.price) || 0) + (Number(sub.extraPrice) || 0);
+        const msg = encodeURIComponent(generateSubscriberMessage(sub));
+        const waLink = phoneForWa ? `https://wa.me/${phoneForWa}?text=${msg}` : '';
+        return `
+          <div style="background: #18181B; padding: 12px; border-radius: 16px; display: flex; flex-direction: column; gap: 10px;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <div>
+                <strong style="color: #FAFAFA; font-size: 15px; display: block;">${escapeWeGoldHtml(sub.name)}</strong>
+                <span style="color: #F3CE68; font-weight: 800; font-size: 13px;">${fmtNum(amount)} ج.م</span>
+              </div>
+              <span style="background: rgba(244, 63, 94, 0.16); color: #FDA4AF; padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700;">متأخر الشهر الماضي</span>
+            </div>
+            <div style="display: flex; gap: 8px; align-items: center;">
+              ${waLink ? `<a href="${waLink}" target="_blank" rel="noopener noreferrer" style="flex: 1; background: #10B981; color: #fff; padding: 9px 12px; text-decoration: none; border-radius: 999px; font-size: 12px; font-weight: 800; text-align: center;">تذكير واتساب</a>` : ''}
+              <button type="button" onclick="togglePaidStatus('${escapeWeGoldHtml(sub.id)}'); checkMonthlyRenewals();" style="background: #141417; color: #F3CE68; border: none; padding: 9px 12px; border-radius: 999px; font-size: 11px; font-weight: 800; cursor: pointer;">تم السداد ✓</button>
+              ${sub.phone ? `<a href="tel:${escapeWeGoldHtml(sub.phone)}" style="width: 36px; height: 36px; border-radius: 50%; background: #141417; color: #D4AF37; display: flex; align-items: center; justify-content: center; text-decoration: none;"><i class="fa-solid fa-phone"></i></a>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      listContainer.innerHTML = wgHtml + appHtml;
+
+      const modal = document.getElementById('renewalReportModal');
+      if (modal) {
+        modal.style.display = 'flex';
+        document.body.style.overflow = 'hidden';
+      }
+    }
+
+    function confirmMonthlyRenewal() {
+      const today = new Date();
+      today.setHours(23, 59, 59, 999);
+
+      globalSubscribers = globalSubscribers.map(sub => {
+        const rawDate = sub.date || sub.renewalDate || '';
+        const dueDate = parseWeGoldDate(rawDate);
+        const nextDate = dueDate ? addOneMonthWeGoldDate(rawDate) : rawDate;
+        const wasDue = !dueDate || dueDate <= today;
+
+        if (!sub.paid) {
+          return Object.assign({}, sub, {
+            date: nextDate,
+            renewalDate: nextDate,
+            paid: false,
+            overdueMonths: wasDue ? (Number(sub.overdueMonths) || 0) + 1 : (Number(sub.overdueMonths) || 0)
+          });
+        }
+
+        return Object.assign({}, sub, {
+          date: nextDate,
+          renewalDate: nextDate,
+          paid: false,
+          overdueMonths: 0
+        });
+      });
+
+      persistGlobalSubscribers();
+      closeModal('renewalReportModal');
+      showToast('تم تأكيد التجديد لجميع المشتركين وترحيل مواعيدهم للشهر القادم بنجاح.');
+    }
+
+    function openCalculatorModal() {
+      const searchEl = document.getElementById('wgCalcSearchInput');
+      if (searchEl) searchEl.value = '';
+      renderCalculatorSubscribers();
+      const modal = document.getElementById('calculatorModal');
+      if (modal) {
+        modal.style.display = 'flex';
+        document.body.style.overflow = 'hidden';
+      }
+    }
+
+    function renderCalculatorSubscribers() {
+      const container = document.getElementById('wgCalcSubscribersList');
+      const totalEl = document.getElementById('wgCalcTotalAmount');
+      const labelEl = document.getElementById('wgCalcSelectedLabel');
+      if (!container) return;
+
+      const q = (document.getElementById('wgCalcSearchInput')?.value || '').trim().toLowerCase();
+      const items = [
+        ...(appData?.subscribers || []).map(s => ({
+          id: 'app_' + s.id,
+          name: s.name,
+          amount: (Number(s.price) || 0) + (Number(s.extraPrice) || 0),
+          sub: `${s.quota} GB • يوم ${s.renewalDay || 1}`
+        })),
+        ...globalSubscribers.map(s => ({
+          id: 'wg_' + s.id,
+          name: s.name,
+          amount: (s.includeBasePackage !== false ? (Number(s.basePrice) || 0) : 0) + (s.includeExtraPackage ? (Number(s.extraPrice) || 0) : 0),
+          sub: s.subNum || s.whatsapp || 'ملف مشترك'
+        }))
+      ];
+
+      let selectedCount = 0;
+      let selectedTotal = 0;
+      items.forEach(item => {
+        if (wgSelectedCalcIds.has(item.id)) {
+          selectedCount++;
+          selectedTotal += item.amount;
+        }
+      });
+      if (labelEl) labelEl.textContent = `الإجمالي المحدد (${selectedCount} مشتركين)`;
+      if (totalEl) totalEl.textContent = `${fmtNum(selectedTotal)} ج.م`;
+
+      const filtered = items.filter(it => !q || it.name.toLowerCase().includes(q) || String(it.sub).toLowerCase().includes(q));
+      container.innerHTML = filtered.map(it => {
+        const checked = wgSelectedCalcIds.has(it.id);
+        return `
+          <div onclick="toggleCalcSubSelection('${escapeWeGoldHtml(it.id)}')" style="background: ${checked ? 'rgba(212, 175, 55, 0.14)' : '#18181B'}; padding: 10px 12px; border-radius: 12px; display: flex; align-items: center; justify-content: space-between; cursor: pointer;">
+            <div style="display: flex; align-items: center; gap: 10px;">
+              <input type="checkbox" ${checked ? 'checked' : ''} style="accent-color: #D4AF37; width: 17px; height: 17px; pointer-events: none;">
+              <div>
+                <div style="color: #FAFAFA; font-size: 13px; font-weight: 800;">${escapeWeGoldHtml(it.name)}</div>
+                <div style="color: #9CA3AF; font-size: 11px;">${escapeWeGoldHtml(it.sub)}</div>
+              </div>
+            </div>
+            <span style="color: #F3CE68; font-weight: 900; font-size: 13px;">${fmtNum(it.amount)} ج.م</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function toggleCalcSubSelection(id) {
+      if (wgSelectedCalcIds.has(id)) wgSelectedCalcIds.delete(id);
+      else wgSelectedCalcIds.add(id);
+      renderCalculatorSubscribers();
+    }
+
+    function toggleManualCalculatorPad() {
+      wgManualPadOpen = !wgManualPadOpen;
+      const pad = document.getElementById('wgManualKeypadSection');
+      if (pad) pad.style.display = wgManualPadOpen ? 'block' : 'none';
+    }
+
+    function evalSimpleArithmetic(expr) {
+      const clean = String(expr || '').replace(/[^0-9+\-*/.]/g, '');
+      if (!clean) return '0';
+      const tokens = clean.match(/(\d+\.?\d*|\.\d+|[+\-*/])/g);
+      if (!tokens || tokens.length === 0) return '0';
+      let values = [];
+      let ops = [];
+      let i = 0;
+      if (tokens[0] === '-') {
+        values.push(-parseFloat(tokens[1] || '0'));
+        i = 2;
+      } else {
+        values.push(parseFloat(tokens[0] || '0'));
+        i = 1;
+      }
+      while (i < tokens.length) {
+        const op = tokens[i];
+        const rhs = parseFloat(tokens[i + 1]);
+        if (Number.isNaN(rhs)) break;
+        if (op === '*' || op === '/') {
+          const lhs = values.pop();
+          values.push(op === '*' ? lhs * rhs : (rhs === 0 ? 0 : lhs / rhs));
+        } else {
+          ops.push(op);
+          values.push(rhs);
+        }
+        i += 2;
+      }
+      let result = values[0] || 0;
+      for (let j = 0; j < ops.length; j++) {
+        const rhs = values[j + 1] || 0;
+        result = ops[j] === '+' ? result + rhs : result - rhs;
+      }
+      return Number.isInteger(result) ? String(result) : String(Math.round(result * 100) / 100);
+    }
+
+    function wgCalcKey(key) {
+      if (key === 'C') wgManualExpr = '';
+      else if (key === 'DEL') wgManualExpr = wgManualExpr.slice(0, -1);
+      else if (key === '=') wgManualExpr = evalSimpleArithmetic(wgManualExpr);
+      else wgManualExpr += key;
+      const disp = document.getElementById('wgManualDisplay');
+      if (disp) disp.textContent = wgManualExpr || '0';
+    }
+
+    function wgCalcUseResult() {
+      const val = evalSimpleArithmetic(wgManualExpr);
+      wgManualExpr = val;
+      const disp = document.getElementById('wgManualDisplay');
+      if (disp) disp.textContent = val;
+      showToast(`الناتج الحالي: ${val} ج.م`);
+    }
+
+    function copyWeGoldCalculatorTotal() {
+      const totalTxt = document.getElementById('wgCalcTotalAmount')?.textContent || '0 ج.م';
+      if (navigator.clipboard) navigator.clipboard.writeText(totalTxt);
+      showToast(`تم نسخ الإجمالي: ${totalTxt}`);
+    }
+
+    function resetWeGoldCalculator() {
+      wgSelectedCalcIds.clear();
+      wgManualExpr = '';
+      const disp = document.getElementById('wgManualDisplay');
+      if (disp) disp.textContent = '0';
+      renderCalculatorSubscribers();
+    }
+
+    function renderD3LineCharts() {
+      const container = document.getElementById('packageGroupsChartsContainer');
+      if (!container) return;
+      container.innerHTML = `
+        <div class="flex items-center justify-between mb-2">
+          <h4 class="text-xs font-black text-[#D4AF37]"><i class="fa-solid fa-chart-line ml-1"></i>توزيع استهلاك الجيجات شهرياً لكل خط (D3.js Interactive Chart)</h4>
+          <span class="text-[10px] text-slate-400">مقارنة المستهلك مع السعة الأساسية</span>
+        </div>
+        <div id="d3ChartSvgWrap" class="w-full overflow-x-auto"></div>
+      `;
+      const wrap = document.getElementById('d3ChartSvgWrap');
+      if (!wrap) return;
+
+      const lines = appData.lines || [];
+      if (lines.length === 0) {
+        wrap.innerHTML = '<div class="text-xs text-slate-400 text-center py-4">لا توجد بيانات خطوط متاحة للرسم البياني</div>';
+        return;
+      }
+
+      const data = lines.map(line => {
+        const lineSubs = (appData.subscribers || []).filter(s => s.lineId === line.id);
+        const used = lineSubs.reduce((sum, sub) => sum + (parseFloat(sub.usedGB ?? sub.quota) || 0) + (parseFloat(sub.extraQuota) || 0), 0) || (parseFloat(line.usedGB) || 25);
+        const total = parseFloat(line.totalGB) || parseLineQuota(line.quota) || 140;
+        return { name: line.name, used, total };
+      });
+
+      const margin = { top: 20, right: 20, bottom: 40, left: 50 };
+      const width = Math.max(500, data.length * 75);
+      const height = 240;
+
+      wrap.innerHTML = '';
+      if (typeof d3 === 'undefined') {
+        wrap.innerHTML = '<div class="text-xs text-rose-400 text-center py-4">مكتبة D3.js غير محملة</div>';
+        return;
+      }
+
+      const svg = d3.select(wrap)
+        .append('svg')
+        .attr('width', width)
+        .attr('height', height)
+        .attr('viewBox', `0 0 ${width} ${height}`)
+        .style('max-width', '100%')
+        .style('height', 'auto');
+
+      const x = d3.scaleBand()
+        .domain(data.map(d => d.name))
+        .range([margin.left, width - margin.right])
+        .padding(0.35);
+
+      const y = d3.scaleLinear()
+        .domain([0, d3.max(data, d => Math.max(d.total, d.used)) * 1.1 || 150])
+        .nice()
+        .range([height - margin.bottom, margin.top]);
+
+      let tooltip = d3.select('#d3Tooltip');
+      if (tooltip.empty()) {
+        tooltip = d3.select('body').append('div')
+          .attr('id', 'd3Tooltip')
+          .style('position', 'absolute')
+          .style('visibility', 'hidden')
+          .style('background', '#141417')
+          .style('color', '#fff')
+          .style('padding', '6px 10px')
+          .style('border-radius', '8px')
+          .style('border', '1px solid #D4AF37')
+          .style('font-size', '11px')
+          .style('z-index', '99999');
+      }
+
+      svg.selectAll('.bar-total')
+        .data(data)
+        .enter()
+        .append('rect')
+        .attr('x', d => x(d.name))
+        .attr('y', d => y(d.total))
+        .attr('width', x.bandwidth() / 2)
+        .attr('height', d => y(0) - y(d.total))
+        .attr('fill', '#2B2B36')
+        .attr('rx', 6);
+
+      svg.selectAll('.bar-used')
+        .data(data)
+        .enter()
+        .append('rect')
+        .attr('x', d => x(d.name) + x.bandwidth() / 2)
+        .attr('y', d => y(d.used))
+        .attr('width', x.bandwidth() / 2)
+        .attr('height', d => y(0) - y(d.used))
+        .attr('fill', d => (d.used / d.total > 0.9) ? '#E11D48' : '#D4AF37')
+        .attr('rx', 6)
+        .on('mouseover', (event, d) => {
+          tooltip.style('visibility', 'visible')
+            .html(`<strong>${d.name}</strong><br/>المستهلك: ${d.used} GB<br/>الإجمالي: ${d.total} GB`);
+        })
+        .on('mousemove', (event) => {
+          tooltip.style('top', (event.pageY - 35) + 'px').style('left', (event.pageX + 10) + 'px');
+        })
+        .on('mouseout', () => {
+          tooltip.style('visibility', 'hidden');
+        });
+
+      svg.append('g')
+        .attr('transform', `translate(0,${height - margin.bottom})`)
+        .call(d3.axisBottom(x))
+        .selectAll('text')
+        .attr('fill', '#94A3B8')
+        .style('font-size', '10px')
+        .style('font-family', 'Cairo, sans-serif')
+        .style('text-anchor', 'end')
+        .attr('dx', '-.8em')
+        .attr('dy', '.15em')
+        .attr('transform', 'rotate(-25)');
+
+      svg.append('g')
+        .attr('transform', `translate(${margin.left},0)`)
+        .call(d3.axisLeft(y).ticks(5))
+        .selectAll('text')
+        .attr('fill', '#94A3B8')
+        .style('font-size', '10px');
+    }
+
+    document.addEventListener('click', (e) => {
+      if (e.target && e.target.classList && e.target.classList.contains('modal-overlay') && e.target.id) {
+        closeModal(e.target.id);
+      }
+    });
+  </script>
+
+  <!-- Copyright Footer -->
+  <footer class="max-w-6xl mx-auto px-3 sm:px-5 mt-10 mb-28 text-center text-slate-400 text-xs font-bold border-t border-slate-800 pt-5 space-y-1.5">
+    <div class="text-white font-extrabold text-sm">جميع الحقوق محفوظة ابراهيم صبحي مصمم التطبيق</div>
+    <div class="text-[#D4AF37] text-xs font-mono">All rights reserved Ebrahim Sobhy App Designer</div>
+  </footer>
+</body>
+</html>

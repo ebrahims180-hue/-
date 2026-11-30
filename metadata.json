@@ -1,0 +1,6 @@
+{
+  "name": "We Gold",
+  "description": "We Gold — نظام ذكي لإدارة خطوط الإنترنت والباقات والمشتركين ومواعيد التجديد وإرسال رسائل التحصيل عبر واتساب",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

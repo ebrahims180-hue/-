@@ -1,0 +1,269 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Stores the authenticated manager's profile, contact phone number, and app-level messaging settings.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID of the authenticated user owning this profile."
+        },
+        "email": {
+          "type": "string",
+          "description": "Authenticated user's email address."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name of the account owner."
+        },
+        "phone": {
+          "type": "string",
+          "description": "Contact or recovery mobile phone number of the account owner."
+        },
+        "cashNumber": {
+          "type": "string",
+          "description": "Vodafone Cash or InstaPay number used in collection messages."
+        },
+        "cashOwnerName": {
+          "type": "string",
+          "description": "Recipient name or wallet label for payments."
+        },
+        "msgTemplate": {
+          "type": "string",
+          "description": "Default WhatsApp/SMS reminder message template."
+        },
+        "currentMonth": {
+          "type": "string",
+          "description": "Current billing month label."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was last updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "email",
+        "displayName",
+        "phone",
+        "cashNumber",
+        "cashOwnerName",
+        "msgTemplate",
+        "currentMonth",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CloudPackageGroup": {
+      "title": "CloudPackageGroup",
+      "description": "Custom package category group (e.g., Gaming, Streaming, Work, Home) owned by a user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID of the authenticated user owning this package group."
+        },
+        "groupKey": {
+          "type": "string",
+          "description": "Logical package group identifier within the user's workspace."
+        },
+        "name": {
+          "type": "string",
+          "description": "Display name of the package group."
+        },
+        "colorHex": {
+          "type": "integer",
+          "description": "ARGB color hex value for UI display."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the group was created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the group was last updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "groupKey",
+        "name",
+        "colorHex",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CloudRouterLine": {
+      "title": "CloudRouterLine",
+      "description": "Primary internet router line owned by an authenticated user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID of the authenticated user owning this router line."
+        },
+        "lineKey": {
+          "type": "string",
+          "description": "Logical router line ID used by subscribers."
+        },
+        "name": {
+          "type": "string",
+          "description": "Display name or number of the router line."
+        },
+        "quota": {
+          "type": "integer",
+          "description": "Total gigabyte quota of the router line."
+        },
+        "cost": {
+          "type": "integer",
+          "description": "Monthly bill cost of the router line in EGP."
+        },
+        "renewalDay": {
+          "type": "integer",
+          "description": "Monthly renewal day (1 or 16)."
+        },
+        "packageGroupId": {
+          "type": "string",
+          "description": "Associated package group key."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the line was created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the line was last updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "lineKey",
+        "name",
+        "quota",
+        "cost",
+        "renewalDay",
+        "packageGroupId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CloudSubscriber": {
+      "title": "CloudSubscriber",
+      "description": "Internet subscriber record associated with a router line and owned by an authenticated user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID of the authenticated user owning this subscriber record."
+        },
+        "subscriberKey": {
+          "type": "string",
+          "description": "Logical subscriber ID within the user's workspace."
+        },
+        "lineId": {
+          "type": "string",
+          "description": "Logical router line key this subscriber belongs to."
+        },
+        "name": {
+          "type": "string",
+          "description": "Full name of the subscriber."
+        },
+        "phone": {
+          "type": "string",
+          "description": "Mobile phone number of the subscriber."
+        },
+        "quota": {
+          "type": "integer",
+          "description": "Allocated gigabytes for the subscriber."
+        },
+        "price": {
+          "type": "integer",
+          "description": "Monthly subscription price in EGP."
+        },
+        "paid": {
+          "type": "boolean",
+          "description": "Whether the subscriber has paid for the current billing cycle."
+        },
+        "renewalDay": {
+          "type": "integer",
+          "description": "Monthly renewal day (1 or 16)."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional notes about the subscriber."
+        },
+        "reminderEnabled": {
+          "type": "boolean",
+          "description": "Whether local 48-hour advance renewal notification is enabled."
+        },
+        "labelColor": {
+          "type": "string",
+          "description": "Priority/category color label identifier."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the subscriber was created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the subscriber was last updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "subscriberKey",
+        "lineId",
+        "name",
+        "phone",
+        "quota",
+        "price",
+        "paid",
+        "renewalDay",
+        "notes",
+        "reminderEnabled",
+        "labelColor",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Authenticated user profiles and app settings."
+    },
+    "/package_groups/{groupId}": {
+      "schema": {
+        "$ref": "#/entities/CloudPackageGroup"
+      },
+      "description": "Custom package groups scoped by userId."
+    },
+    "/lines/{lineId}": {
+      "schema": {
+        "$ref": "#/entities/CloudRouterLine"
+      },
+      "description": "Router lines scoped by userId."
+    },
+    "/subscribers/{subscriberId}": {
+      "schema": {
+        "$ref": "#/entities/CloudSubscriber"
+      },
+      "description": "Subscribers scoped by userId."
+    }
+  }
+}

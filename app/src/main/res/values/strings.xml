@@ -1,0 +1,22 @@
+<resources>
+    <string name="app_name">We Gold</string>
+    <string name="app_subtitle">We Gold — إدارة الخطوط، الباقات، ومواعيد التجديد والتحصيل</string>
+    <string name="badge_whatsapp_collection">تحصيل وواتساب</string>
+    <string name="btn_msg_settings">صيغة الرسالة &amp; كاش</string>
+    <string name="btn_unpaid_broadcast">تذكير المتأخرين</string>
+    <string name="btn_add_subscriber">إضافة مشترك</string>
+    <string name="btn_apk_guide">الأكواد &amp; APK</string>
+    <string name="btn_webview_mode">وضع WebView</string>
+    <string name="btn_native_mode">الوضع الأصلي</string>
+    <string name="btn_reset_defaults">استعادة البيانات الأصلية</string>
+    <string name="search_hint">بحث بالاسم أو رقم الهاتف أو اسم الخط...</string>
+    <string name="filter_all">الكل</string>
+    <string name="filter_unpaid">لم يدفعوا</string>
+    <string name="filter_paid">تم الدفع</string>
+    <string name="filter_all_days">كل الأيام</string>
+    <string name="filter_day_1">يوم 1</string>
+    <string name="filter_day_16">يوم 16</string>
+    <string name="copy_unpaid_list">نسخ كشف المتأخرين</string>
+    <string name="add_calendar_reminder">إضافة تذكير للتقويم (.ics)</string>
+    <string name="add_line">إضافة خط</string>
+</resources>

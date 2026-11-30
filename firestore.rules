@@ -1,0 +1,226 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Hardened Global Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOwnDocOrMissingOwnPrefixedId(docId) {
+      return (resource != null && existing().userId == request.auth.uid) ||
+             (resource == null && docId.matches('^' + request.auth.uid + '_[a-zA-Z0-9_\\-]+$'));
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    // 1. UserProfile Validation Blueprint
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.userId == request.auth.uid &&
+             data.email is string && data.email.size() <= 200 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+             data.phone is string && data.phone.size() <= 30 &&
+             data.cashNumber is string && data.cashNumber.size() >= 1 && data.cashNumber.size() <= 30 &&
+             data.cashOwnerName is string && data.cashOwnerName.size() >= 1 && data.cashOwnerName.size() <= 100 &&
+             data.msgTemplate is string && data.msgTemplate.size() >= 1 && data.msgTemplate.size() <= 2000 &&
+             data.currentMonth is string && data.currentMonth.size() >= 1 && data.currentMonth.size() <= 50 &&
+             data.createdAt is timestamp &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // 2. CloudPackageGroup Validation Blueprint
+    function isValidPackageGroup(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.userId == request.auth.uid &&
+             data.groupKey is string && data.groupKey.size() >= 1 && data.groupKey.size() <= 100 &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+             data.colorHex is int &&
+             data.createdAt is timestamp &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // 3. CloudRouterLine Validation Blueprint
+    function isValidRouterLine(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.userId == request.auth.uid &&
+             data.lineKey is string && data.lineKey.size() >= 1 && data.lineKey.size() <= 100 &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 150 &&
+             data.quota is int && data.quota >= 0 && data.quota <= 100000 &&
+             data.cost is int && data.cost >= 0 && data.cost <= 1000000 &&
+             data.renewalDay is int && data.renewalDay >= 1 && data.renewalDay <= 31 &&
+             data.packageGroupId is string && data.packageGroupId.size() >= 1 && data.packageGroupId.size() <= 100 &&
+             data.createdAt is timestamp &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // 4. CloudSubscriber Validation Blueprint
+    function isValidSubscriber(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.userId == request.auth.uid &&
+             data.subscriberKey is string && data.subscriberKey.size() >= 1 && data.subscriberKey.size() <= 100 &&
+             data.lineId is string && data.lineId.size() >= 1 && data.lineId.size() <= 100 &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 150 &&
+             data.phone is string && data.phone.size() >= 1 && data.phone.size() <= 30 &&
+             data.quota is int && data.quota >= 0 && data.quota <= 100000 &&
+             data.price is int && data.price >= 0 && data.price <= 1000000 &&
+             data.paid is bool &&
+             data.renewalDay is int && data.renewalDay >= 1 && data.renewalDay <= 31 &&
+             data.notes is string && data.notes.size() <= 500 &&
+             data.reminderEnabled is bool &&
+             data.labelColor is string && data.labelColor.size() >= 1 && data.labelColor.size() <= 50 &&
+             data.createdAt is timestamp &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // Collection 1: /users/{userId}
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().keys().hasAll([
+                         'userId', 'email', 'displayName', 'phone',
+                         'cashNumber', 'cashOwnerName', 'msgTemplate', 'currentMonth',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'email', 'displayName', 'phone',
+                         'cashNumber', 'cashOwnerName', 'msgTemplate', 'currentMonth',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'email', 'displayName', 'phone',
+                         'cashNumber', 'cashOwnerName', 'msgTemplate', 'currentMonth',
+                         'updatedAt'
+                       ]);
+
+      allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+    }
+
+    // Collection 2: /package_groups/{groupId}
+    match /package_groups/{groupId} {
+      allow get: if isSignedIn() && isValidId(groupId) && isOwnDocOrMissingOwnPrefixedId(groupId);
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+
+      allow create: if isSignedIn() &&
+                       isValidId(groupId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'groupKey', 'name', 'colorHex', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'groupKey', 'name', 'colorHex', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidPackageGroup(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(groupId) &&
+                       existing().userId == request.auth.uid &&
+                       isValidPackageGroup(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'groupKey', 'name', 'colorHex', 'updatedAt'
+                       ]);
+
+      allow delete: if isSignedIn() && isValidId(groupId) && existing().userId == request.auth.uid;
+    }
+
+    // Collection 3: /lines/{lineId}
+    match /lines/{lineId} {
+      allow get: if isSignedIn() && isValidId(lineId) && isOwnDocOrMissingOwnPrefixedId(lineId);
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+
+      allow create: if isSignedIn() &&
+                       isValidId(lineId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'lineKey', 'name', 'quota', 'cost',
+                         'renewalDay', 'packageGroupId', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'lineKey', 'name', 'quota', 'cost',
+                         'renewalDay', 'packageGroupId', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidRouterLine(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(lineId) &&
+                       existing().userId == request.auth.uid &&
+                       isValidRouterLine(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'lineKey', 'name', 'quota', 'cost',
+                         'renewalDay', 'packageGroupId', 'updatedAt'
+                       ]);
+
+      allow delete: if isSignedIn() && isValidId(lineId) && existing().userId == request.auth.uid;
+    }
+
+    // Collection 4: /subscribers/{subscriberId}
+    match /subscribers/{subscriberId} {
+      allow get: if isSignedIn() && isValidId(subscriberId) && isOwnDocOrMissingOwnPrefixedId(subscriberId);
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+
+      allow create: if isSignedIn() &&
+                       isValidId(subscriberId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'subscriberKey', 'lineId', 'name', 'phone',
+                         'quota', 'price', 'paid', 'renewalDay', 'notes',
+                         'reminderEnabled', 'labelColor', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'subscriberKey', 'lineId', 'name', 'phone',
+                         'quota', 'price', 'paid', 'renewalDay', 'notes',
+                         'reminderEnabled', 'labelColor', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidSubscriber(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(subscriberId) &&
+                       existing().userId == request.auth.uid &&
+                       isValidSubscriber(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'subscriberKey', 'lineId', 'name', 'phone',
+                         'quota', 'price', 'paid', 'renewalDay', 'notes',
+                         'reminderEnabled', 'labelColor', 'updatedAt'
+                       ]);
+
+      allow delete: if isSignedIn() && isValidId(subscriberId) && existing().userId == request.auth.uid;
+    }
+  }
+}
