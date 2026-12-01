@@ -63,8 +63,13 @@ import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.HourglassTop
 import androidx.compose.material.icons.filled.Inventory2
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.MonetizationOn
+import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.PieChart
@@ -77,6 +82,7 @@ import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
@@ -93,6 +99,8 @@ import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -194,6 +202,9 @@ import com.example.ui.theme.BankingCardHighlight
 import com.example.ui.theme.BankingHairline
 import com.example.ui.theme.DarkCardSurface
 import com.example.ui.theme.DarkElevatedControl
+import com.example.ui.theme.PrimaryAccent
+import com.example.ui.theme.PrimaryAccentDark
+import com.example.ui.theme.PrimaryAccentSoft
 import com.example.ui.theme.PrimaryTextColor
 import com.example.ui.theme.StatusDotGreen
 import com.example.ui.theme.StatusDotRed
@@ -536,52 +547,56 @@ fun DashboardScreen(
                     containerColor = Color.Transparent,
                     contentWindowInsets = WindowInsets.safeDrawing,
                     bottomBar = {
-                        AnimatedVisibility(
-                            visible = isScrollingUpOrAtTop,
-                            enter = slideInVertically(initialOffsetY = { it }),
-                            exit = slideOutVertically(targetOffsetY = { it })
-                        ) {
-                            WeGoldBottomNavigationBar(
-                                selectedTab = selectedBottomTab,
-                                unpaidCount = activeSubscribers.count { !it.paid },
-                                linesCount = uiState.lines.size,
-                                onSelectTab = { tab ->
-                                    selectedBottomTab = tab
-                                    viewModel.setShowCashFlowModal(false)
-                                    when (tab) {
-                                        0 -> {
-                                            viewModel.setSelectedLineId("all")
-                                            viewModel.setPaymentFilter(PaymentFilter.ALL)
-                                        }
-                                        1 -> {
-                                            viewModel.setSelectedLineId("all")
-                                            viewModel.setPaymentFilter(PaymentFilter.ALL)
-                                            if (uiState.dayFilter == null) {
-                                                viewModel.setDayFilter(1)
-                                            }
-                                        }
-                                        2 -> {
-                                            viewModel.setSelectedLineId("all")
-                                            viewModel.setPaymentFilter(PaymentFilter.UNPAID)
-                                        }
-                                        3 -> {
-                                            viewModel.setSelectedLineId("all")
-                                            viewModel.setPaymentFilter(PaymentFilter.ALL)
+                        WeGoldBottomNavigationBar(
+                            selectedTab = selectedBottomTab,
+                            unpaidCount = activeSubscribers.count { !it.paid },
+                            linesCount = uiState.lines.size,
+                            onSelectTab = { tab ->
+                                selectedBottomTab = tab
+                                viewModel.setShowCashFlowModal(false)
+                                when (tab) {
+                                    0 -> {
+                                        viewModel.setSelectedLineId("all")
+                                        viewModel.setPaymentFilter(PaymentFilter.ALL)
+                                    }
+                                    1 -> {
+                                        viewModel.setSelectedLineId("all")
+                                        viewModel.setPaymentFilter(PaymentFilter.ALL)
+                                        if (uiState.dayFilter == null) {
+                                            viewModel.setDayFilter(1)
                                         }
                                     }
-                                },
-                                onOpenCashFlow = {
-                                    selectedBottomTab = 3
-                                    viewModel.setSelectedLineId("all")
-                                    viewModel.setShowCashFlowModal(false)
+                                    2 -> {
+                                        viewModel.setSelectedLineId("all")
+                                        viewModel.setPaymentFilter(PaymentFilter.UNPAID)
+                                    }
+                                    3 -> {
+                                        viewModel.setSelectedLineId("all")
+                                        viewModel.setPaymentFilter(PaymentFilter.ALL)
+                                    }
                                 }
-                            )
-                        }
+                            },
+                            onOpenCashFlow = {
+                                selectedBottomTab = 3
+                                viewModel.setSelectedLineId("all")
+                                viewModel.setShowCashFlowModal(false)
+                            }
+                        )
                     }
                 ) { innerPadding ->
                 val preRenewedCount = remember(activeSubscribers) { activeSubscribers.count { it.isPreRenewed } }
                 val unpaidSubsList = remember(activeSubscribers) { activeSubscribers.filter { !it.paid } }
                 val totalUnpaidHomeAmount = remember(unpaidSubsList) { unpaidSubsList.sumOf { it.unpaidAmount } }
+                val dueProfilesCount = remember(weGoldProfiles, nowMillis) {
+                    weGoldProfiles.count { WeGoldProfileStore.isDueOrOverdue(it, nowMillis) }
+                }
+                val totalReportCount = dueProfilesCount + unpaidSubsList.size
+                val totalCollectedAmount = remember(activeSubscribers) {
+                    activeSubscribers.sumOf { it.collectedAmount }
+                }
+                val totalExpectedAmount = remember(activeSubscribers) {
+                    activeSubscribers.sumOf { it.totalExpectedWithNextMonth }
+                }
 
                 LazyColumn(
                     state = listState,
@@ -732,6 +747,20 @@ fun DashboardScreen(
                                         onOpenAddLine = { viewModel.openAddLineModal() },
                                         onOpenCloudAccount = { viewModel.setShowCloudAccountModal(true) },
                                         onOpenCalculator = { showCalculatorModal = true },
+                                        onToggleLanguage = {
+                                            val newLang = if (uiState.settings.language == "en") "ar" else "en"
+                                            viewModel.setLanguage(context, newLang)
+                                        },
+                                        onOpenNewProfile = { showWeGoldProfileModal = true },
+                                        onOpenRenewalReport = {
+                                            if (totalReportCount > 0) {
+                                                showWeGoldRenewalReportModal = true
+                                            } else {
+                                                viewModel.showToast("لا يوجد مشتركون مستحقون للتجديد في الوقت الحالي.")
+                                            }
+                                        },
+                                        onOpenWebView = { viewModel.toggleWebViewMode(true) },
+                                        onOpenActivityLog = { viewModel.setShowActivityLogModal(true) },
                                         nowMillis = nowMillis,
                                         onSyncRealTime = { viewModel.syncRealTimeAndSchedules(context, true) }
                                     )
@@ -740,9 +769,12 @@ fun DashboardScreen(
                                 if (uiState.cycleAlertBanner.isNotBlank()) {
                                     item(key = "cycle_start_alert_banner") {
                                         Surface(
-                                            color = Slate900,
+                                            color = if (isLightThemeMode) Color(0xFFFEF3C7) else Slate900,
                                             shape = RoundedCornerShape(16.dp),
-                                            border = BorderStroke(1.dp, Gold400.copy(alpha = 0.45f)),
+                                            border = BorderStroke(
+                                                1.dp,
+                                                if (isLightThemeMode) Color(0xFFFDE68A) else Amber500.copy(alpha = 0.4f)
+                                            ),
                                             modifier = Modifier
                                                 .fillMaxWidth()
                                                 .testTag("cycle_start_alert_banner")
@@ -756,27 +788,27 @@ fun DashboardScreen(
                                             ) {
                                                 Text(
                                                     text = uiState.cycleAlertBanner,
-                                                    fontSize = 11.sp,
+                                                    fontSize = 12.sp,
                                                     fontWeight = FontWeight.Bold,
-                                                    color = Gold300,
+                                                    color = PrimaryTextColor,
                                                     maxLines = 2,
                                                     overflow = TextOverflow.Ellipsis,
                                                     modifier = Modifier.weight(1f)
                                                 )
                                                 Surface(
                                                     onClick = { viewModel.reopenLatestCycleReport(context) },
-                                                    color = Gold500,
-                                                    shape = RoundedCornerShape(10.dp),
+                                                    color = PrimaryAccent,
+                                                    shape = RoundedCornerShape(50),
                                                     modifier = Modifier.testTag("btn_open_cycle_report_from_banner")
                                                 ) {
                                                     Text(
                                                         text = "التقرير",
-                                                        fontSize = 10.sp,
-                                                        fontWeight = FontWeight.Black,
-                                                        color = Slate950,
+                                                        fontSize = 11.sp,
+                                                        fontWeight = FontWeight.Bold,
+                                                        color = Color.White,
                                                         maxLines = 1,
                                                         softWrap = false,
-                                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                                                     )
                                                 }
                                                 Surface(
@@ -791,7 +823,7 @@ fun DashboardScreen(
                                                         Icon(
                                                             imageVector = Icons.Default.Close,
                                                             contentDescription = "إغلاق التنبيه",
-                                                            tint = Slate300,
+                                                            tint = Slate400,
                                                             modifier = Modifier.size(14.dp)
                                                         )
                                                     }
@@ -801,11 +833,13 @@ fun DashboardScreen(
                                     }
                                 }
 
-                                // بطاقة الملخص الرئيسية (Hero KPI Card) بتدرج داكن-ذهبي وشريط التقدم والتنبيه الذكي
+                                // بطاقة التحصيل الرئيسية وتنبيه موعد التجديد
                                 item(key = "home_hero_collection_kpi_card") {
                                     HeroCollectionKpiCard(
                                         paidCount = activeSubscribers.count { it.paid },
                                         totalCount = activeSubscribers.size,
+                                        collectedAmount = totalCollectedAmount,
+                                        expectedAmount = totalExpectedAmount,
                                         nowMillis = nowMillis,
                                         onClickAlert = { groupDay ->
                                             viewModel.setSelectedLineId("all")
@@ -817,7 +851,7 @@ fun DashboardScreen(
                                     )
                                 }
 
-                                // صف الإجراءات السريعة (4 أزرار دائرية فاخرة بإطار ذهبي في صف واحد)
+                                // 4 اختصارات كبيرة: إضافة مشترك، إضافة خط، دفع الشهر، الأرشيف
                                 item(key = "banking_quick_actions_dock") {
                                     BankingQuickActionsDock(
                                         preRenewedCount = preRenewedCount,
@@ -826,27 +860,6 @@ fun DashboardScreen(
                                         onAddLine = { viewModel.openAddLineModal() },
                                         onOpenEarlyRenewal = { viewModel.setShowEarlyRenewalRolloverModal(true) },
                                         onOpenArchived = { viewModel.setShowArchivedSubscribersModal(true) }
-                                    )
-                                }
-
-                                // شريط أدوات We Gold (ملف مشترك جديد / تقرير المتأخرات / الحاسبة / وضع الويب)
-                                item(key = "we_gold_quick_action_strip") {
-                                    val dueProfilesCount = remember(weGoldProfiles, nowMillis) {
-                                        weGoldProfiles.count { WeGoldProfileStore.isDueOrOverdue(it, nowMillis) }
-                                    }
-                                    val totalReportCount = dueProfilesCount + unpaidSubsList.size
-                                    WeGoldQuickActionStrip(
-                                        dueCount = totalReportCount,
-                                        onOpenNewProfile = { showWeGoldProfileModal = true },
-                                        onOpenRenewalReport = {
-                                            if (totalReportCount > 0) {
-                                                showWeGoldRenewalReportModal = true
-                                            } else {
-                                                viewModel.showToast("لا يوجد مشتركون مستحقون للتجديد في الوقت الحالي.")
-                                            }
-                                        },
-                                        onOpenCalculator = { showCalculatorModal = true },
-                                        onOpenWebView = { viewModel.toggleWebViewMode(true) }
                                     )
                                 }
 
@@ -868,19 +881,21 @@ fun DashboardScreen(
                                         onRenewGroupCycle = { groupDay ->
                                             viewModel.runGroupCycleRenewalAndReport(context, groupDay, isAutomatic = false)
                                         },
+                                        onOpenAddLine = { viewModel.openAddLineModal() },
+                                        showEmptyLineCard = false,
                                         nowMillis = nowMillis
                                     )
                                 }
 
-                                // شريط متأخرات الشهر السفلي بخلفية حمراء خفيفة شفافة بدون إطار صريح وزر "عرض" ممتلئ وبارز
                                 if (unpaidSubsList.isNotEmpty()) {
                                     item(key = "home_compact_overdue_banner") {
                                         Surface(
                                             onClick = {
                                                 showWeGoldRenewalReportModal = true
                                             },
-                                            color = Color(0xFFF43F5E).copy(alpha = 0.10f),
-                                            shape = RoundedCornerShape(18.dp),
+                                            color = if (isLightThemeMode) Color(0xFFFFF1F2) else Rose950.copy(alpha = 0.55f),
+                                            shape = RoundedCornerShape(16.dp),
+                                            border = BorderStroke(1.dp, Rose500.copy(alpha = 0.25f)),
                                             modifier = Modifier
                                                 .fillMaxWidth()
                                                 .testTag("home_compact_overdue_summary_card")
@@ -892,11 +907,10 @@ fun DashboardScreen(
                                                 verticalAlignment = Alignment.CenterVertically,
                                                 horizontalArrangement = Arrangement.SpaceBetween
                                             ) {
-                                                // Right side in RTL: متأخرات الشهر: 32 مشترك • 10,670 ج.م
                                                 Text(
                                                     text = "متأخرات الشهر: ${unpaidSubsList.size} مشترك • ${fmt(totalUnpaidHomeAmount)} ج.م",
-                                                    fontSize = 14.sp,
-                                                    fontWeight = FontWeight.ExtraBold,
+                                                    fontSize = 13.sp,
+                                                    fontWeight = FontWeight.Bold,
                                                     color = PrimaryTextColor,
                                                     style = TextStyle(fontFeatureSettings = "tnum"),
                                                     maxLines = 1,
@@ -907,28 +921,23 @@ fun DashboardScreen(
                                                         .padding(end = 8.dp)
                                                 )
 
-                                                // Left side in RTL: Solid prominent Gold "عرض" capsule button
                                                 Box(
                                                     modifier = Modifier
                                                         .clip(RoundedCornerShape(50))
-                                                        .background(
-                                                            Brush.horizontalGradient(
-                                                                colors = listOf(GoldMetallicLight, GoldMetallicDark)
-                                                            )
-                                                        )
+                                                        .background(PrimaryAccent)
                                                         .clickable {
                                                             selectedBottomTab = 2
                                                             viewModel.setSelectedLineId("all")
                                                             viewModel.setPaymentFilter(PaymentFilter.UNPAID)
                                                         }
-                                                        .padding(horizontal = 18.dp, vertical = 6.dp),
+                                                        .padding(horizontal = 18.dp, vertical = 7.dp),
                                                     contentAlignment = Alignment.Center
                                                 ) {
                                                     Text(
                                                         text = "عرض",
-                                                        fontSize = 13.sp,
-                                                        fontWeight = FontWeight.ExtraBold,
-                                                        color = GoldBadgeDarkText,
+                                                        fontSize = 12.sp,
+                                                        fontWeight = FontWeight.Bold,
+                                                        color = Color.White,
                                                         maxLines = 1,
                                                         softWrap = false
                                                     )
@@ -992,71 +1001,63 @@ fun DashboardScreen(
 
                                 if (uiState.lines.isEmpty() && uiState.subscribers.isEmpty()) {
                                     item(key = "empty_state_guide") {
-                                        Column(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .background(if (!isLightThemeMode) Color(0xFF18181B) else Slate900, RoundedCornerShape(20.dp))
-                                                .padding(20.dp),
-                                            horizontalAlignment = Alignment.CenterHorizontally,
-                                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                                        Surface(
+                                            color = Slate900,
+                                            shape = RoundedCornerShape(20.dp),
+                                            border = BorderStroke(1.dp, BankingHairline),
+                                            modifier = Modifier.fillMaxWidth()
                                         ) {
-                                            Box(
+                                            Column(
                                                 modifier = Modifier
-                                                    .size(54.dp)
-                                                    .background(Indigo500.copy(alpha = 0.18f), RoundedCornerShape(16.dp)),
-                                                contentAlignment = Alignment.Center
+                                                    .fillMaxWidth()
+                                                    .padding(horizontal = 20.dp, vertical = 26.dp),
+                                                horizontalAlignment = Alignment.CenterHorizontally,
+                                                verticalArrangement = Arrangement.spacedBy(12.dp)
                                             ) {
-                                                Icon(
-                                                    imageVector = Icons.Default.Router,
-                                                    contentDescription = null,
-                                                    tint = Indigo300,
-                                                    modifier = Modifier.size(28.dp)
+                                                Box(
+                                                    modifier = Modifier
+                                                        .size(56.dp)
+                                                        .background(PrimaryAccentSoft, RoundedCornerShape(16.dp)),
+                                                    contentAlignment = Alignment.Center
+                                                ) {
+                                                    Icon(
+                                                        imageVector = Icons.Outlined.Router,
+                                                        contentDescription = null,
+                                                        tint = PrimaryAccent,
+                                                        modifier = Modifier.size(26.dp)
+                                                    )
+                                                }
+                                                Text(
+                                                    text = "ابدأ بإعداد شبكتك",
+                                                    fontSize = 17.sp,
+                                                    fontWeight = FontWeight.ExtraBold,
+                                                    color = PrimaryTextColor
                                                 )
-                                            }
-                                            Text(
-                                                text = "ابدأ بإعداد شبكتك الآن",
-                                                fontSize = 15.sp,
-                                                fontWeight = FontWeight.Bold,
-                                                color = Color.White
-                                            )
-                                            Text(
-                                                text = "أضف أول خط راوتر أساسي ثم أضف المشتركين ليبدأ التطبيق في حساب الأرباح والجيجات تلقائياً.",
-                                                fontSize = 11.sp,
-                                                color = Slate400,
-                                                textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                                            )
-                                            Row(
-                                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                            ) {
+                                                Text(
+                                                    text = "أضف أول خط راوتر أساسي ثم أضف المشتركين، والأرباح والجيجات بتتحسب تلقائيًا.",
+                                                    fontSize = 12.sp,
+                                                    color = Slate400,
+                                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                                                )
                                                 Button(
                                                     onClick = { viewModel.openAddLineModal() },
-                                                    colors = ButtonDefaults.buttonColors(containerColor = Gold500),
-                                                    shape = RoundedCornerShape(12.dp)
+                                                    colors = ButtonDefaults.buttonColors(containerColor = PrimaryAccent),
+                                                    shape = RoundedCornerShape(12.dp),
+                                                    contentPadding = PaddingValues(horizontal = 24.dp, vertical = 10.dp)
                                                 ) {
                                                     Icon(
                                                         imageVector = Icons.Default.Add,
                                                         contentDescription = null,
-                                                        tint = GoldBadgeDarkText,
-                                                        modifier = Modifier.size(14.dp)
+                                                        tint = Color.White,
+                                                        modifier = Modifier.size(16.dp)
                                                     )
-                                                    Spacer(modifier = Modifier.width(4.dp))
-                                                    Text("إضافة خط", color = GoldBadgeDarkText, fontWeight = FontWeight.ExtraBold)
-                                                }
-                                                Button(
-                                                    onClick = { viewModel.openAddSubscriberModal() },
-                                                    colors = ButtonDefaults.buttonColors(
-                                                        containerColor = if (!isLightThemeMode) Color(0xFF141417) else Slate800
-                                                    ),
-                                                    shape = RoundedCornerShape(12.dp)
-                                                ) {
-                                                    Icon(
-                                                        imageVector = Icons.Default.PersonAdd,
-                                                        contentDescription = null,
-                                                        tint = Gold400,
-                                                        modifier = Modifier.size(14.dp)
+                                                    Spacer(modifier = Modifier.width(6.dp))
+                                                    Text(
+                                                        text = "إضافة خط",
+                                                        color = Color.White,
+                                                        fontWeight = FontWeight.Bold,
+                                                        fontSize = 14.sp
                                                     )
-                                                    Spacer(modifier = Modifier.width(4.dp))
-                                                    Text("إضافة مشترك", color = Color.White, fontWeight = FontWeight.Bold)
                                                 }
                                             }
                                         }
@@ -1106,6 +1107,8 @@ fun DashboardScreen(
                                         onRenewGroupCycle = { groupDay ->
                                             viewModel.runGroupCycleRenewalAndReport(context, groupDay, isAutomatic = false)
                                         },
+                                        onOpenAddLine = { viewModel.openAddLineModal() },
+                                        showEmptyLineCard = true,
                                         nowMillis = nowMillis
                                     )
                                 }
@@ -1177,8 +1180,8 @@ fun DashboardScreen(
                             3 -> {
                                 item(key = "budget_tab_header") {
                                     BankingSectionHeader(
-                                        title = "الميزانية والرسوم التحليلية",
-                                        subtitle = "الأرباح الشهرية والتدفق المالي و6 أشكال تفاعلية ذكية",
+                                        title = "الميزانية",
+                                        subtitle = "الأرباح الشهرية والتدفق المالي",
                                         actionLabel = "دفع الشهر الجديد",
                                         onActionClick = { viewModel.setShowEarlyRenewalRolloverModal(true) },
                                         onBackClick = {
@@ -1201,15 +1204,15 @@ fun DashboardScreen(
                                         subscribers = activeSubscribers,
                                         onSelectLine = { lineId ->
                                             viewModel.setSelectedLineId(lineId)
+                                        },
+                                        interactiveChartsContent = {
+                                            MonthlyExpensesAndCollectionsChartSection(
+                                                lines = uiState.lines,
+                                                subscribers = activeSubscribers,
+                                                paymentFilter = uiState.paymentFilter,
+                                                onPaymentFilterChange = { viewModel.setPaymentFilter(it) }
+                                            )
                                         }
-                                    )
-                                }
-                                item(key = "budget_tab_interactive_charts") {
-                                    MonthlyExpensesAndCollectionsChartSection(
-                                        lines = uiState.lines,
-                                        subscribers = activeSubscribers,
-                                        paymentFilter = uiState.paymentFilter,
-                                        onPaymentFilterChange = { viewModel.setPaymentFilter(it) }
                                     )
                                 }
                             }
@@ -1593,10 +1596,6 @@ fun DashboardScreen(
                     viewModel.setShowSettingsModal(false)
                     viewModel.setShowBackupRestoreModal(true)
                 },
-                onDownloadLatestApk = {
-                    ExternalIntentHelper.downloadApkToDeviceDownloads(context)
-                    viewModel.setShowApkCodeGuideModal(true)
-                },
                 onClearAllData = {
                     viewModel.setShowSettingsModal(false)
                     viewModel.requestClearAllData(context)
@@ -1830,28 +1829,26 @@ private fun TopAppBarSection(
     onOpenAddLine: () -> Unit,
     onOpenCloudAccount: () -> Unit,
     onOpenCalculator: () -> Unit = {},
+    onToggleLanguage: () -> Unit = {},
+    onOpenNewProfile: () -> Unit = {},
+    onOpenRenewalReport: () -> Unit = {},
+    onOpenWebView: () -> Unit = {},
+    onOpenActivityLog: () -> Unit = {},
     nowMillis: Long = System.currentTimeMillis(),
     onSyncRealTime: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val isEnglish = language == "en"
-    val topSquircleBg = if (!isLightThemeMode) Color(0xFF141417) else Slate900
-    val arabicDateFormatted = remember(nowMillis) {
-        try {
-            SimpleDateFormat("EEEE d MMMM yyyy • hh:mm a", Locale("ar", "EG")).format(Date(nowMillis))
-        } catch (_: Exception) {
-            ReminderScheduler.formatLiveClockSummaryAr(nowMillis)
-        }
-    }
+    var showOverflowMenu by remember { mutableStateOf(false) }
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 4.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.Top
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        // اليمين: شعار دائري واسم We Gold بلون أبيض ناصع وشارة خضراء "متصل" والبريد الإلكتروني
+        // Right in RTL: Indigo rounded-square WE badge + We Gold + connected dot & phone/email
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -1859,197 +1856,338 @@ private fun TopAppBarSection(
         ) {
             Surface(
                 onClick = onOpenCloudAccount,
-                color = topSquircleBg,
-                shape = CircleShape,
-                shadowElevation = 6.dp,
-                modifier = Modifier.size(48.dp)
+                color = PrimaryAccent,
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.size(44.dp)
             ) {
-                Image(
-                    painter = painterResource(id = R.drawable.img_we_gold_logo),
-                    contentDescription = "We Gold Logo",
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
-                )
-            }
-
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
+                Box(contentAlignment = Alignment.Center) {
                     Text(
-                        text = "We Gold",
-                        fontWeight = FontWeight.ExtraBold,
-                        fontSize = 21.sp,
-                        color = PrimaryTextColor,
+                        text = "WE",
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Black,
+                        color = Color.White,
                         maxLines = 1,
                         softWrap = false
                     )
-                    Surface(
-                        onClick = onOpenCloudAccount,
-                        color = Emerald500.copy(alpha = 0.16f),
-                        shape = RoundedCornerShape(50),
-                        modifier = Modifier.testTag("top_cloud_status_pill")
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 2.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(6.dp)
-                                    .background(Emerald400, CircleShape)
-                            )
-                            Text(
-                                text = "متصل",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = Emerald400,
-                                maxLines = 1,
-                                softWrap = false
-                            )
-                        }
-                    }
                 }
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    text = userEmailOrPhone.ifBlank { "ebrahims180@gmail.com" },
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = Slate400,
+                    text = "We Gold",
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 18.sp,
+                    color = PrimaryTextColor,
                     maxLines = 1,
-                    softWrap = false,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.clickable { onOpenCloudAccount() }
+                    softWrap = false
                 )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    modifier = Modifier
+                        .clickable { onOpenCloudAccount() }
+                        .testTag("top_cloud_status_pill")
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(6.dp)
+                            .background(Emerald500, CircleShape)
+                    )
+                    Text(
+                        text = "${if (isSignedIn) "متصل" else "متصل"} • ${userEmailOrPhone.ifBlank { "ebrahims180@gmail.com" }}",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = Slate400,
+                        style = TextStyle(fontFeatureSettings = "tnum"),
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
         }
 
-        // اليسار: أزرار وصول سريع ممتلئة بزوايا دائرية ناعمة (#141417) بدون حدود مفرغة (حاسبة، إعدادات، تراجع، تبديل الثيم)
-        Column(
-            horizontalAlignment = Alignment.End,
-            verticalArrangement = Arrangement.spacedBy(5.dp)
+        // Left in RTL: only 2 clean white rounded-square buttons (Settings + "...")
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            Surface(
+                onClick = onOpenSettings,
+                color = Slate900,
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(1.dp, BankingHairline),
+                modifier = Modifier
+                    .size(40.dp)
+                    .testTag("btn_open_settings_modal")
             ) {
-                // 4. أيقونة حاسبة الاشتراكات
-                Surface(
-                    onClick = onOpenCalculator,
-                    color = topSquircleBg,
-                    shape = RoundedCornerShape(12.dp),
-                    shadowElevation = 4.dp,
-                    modifier = Modifier
-                        .size(36.dp)
-                        .testTag("btn_open_subscription_calculator")
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Filled.Calculate,
-                            contentDescription = "حاسبة الاشتراكات",
-                            tint = Gold400,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                }
-
-                // 3. زر الإعدادات
-                Surface(
-                    onClick = onOpenSettings,
-                    color = topSquircleBg,
-                    shape = RoundedCornerShape(12.dp),
-                    shadowElevation = 4.dp,
-                    modifier = Modifier
-                        .size(36.dp)
-                        .testTag("btn_open_settings_modal")
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Outlined.Settings,
-                            contentDescription = "الإعدادات",
-                            tint = Gold400,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                }
-
-                // 2. زر التراجع السريع
-                Surface(
-                    onClick = onUndo,
-                    color = topSquircleBg,
-                    shape = RoundedCornerShape(12.dp),
-                    shadowElevation = 4.dp,
-                    modifier = Modifier
-                        .size(36.dp)
-                        .testTag("btn_undo_action")
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.Undo,
-                            contentDescription = if (isEnglish) "Undo" else "تراجع",
-                            tint = if (canUndo) Gold300 else Gold400.copy(alpha = 0.65f),
-                            modifier = Modifier.size(17.dp)
-                        )
-                    }
-                }
-
-                // 1. زر تبديل الثيم (شمس / قمر)
-                Surface(
-                    onClick = { toggleLightDarkThemeMode(context) },
-                    color = topSquircleBg,
-                    shape = RoundedCornerShape(12.dp),
-                    shadowElevation = 4.dp,
-                    modifier = Modifier
-                        .size(36.dp)
-                        .testTag("btn_toggle_light_dark_theme")
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Canvas(modifier = Modifier.size(18.dp)) {
-                            val r = size.minDimension / 2f
-                            drawCircle(
-                                color = Gold400,
-                                radius = r * 0.58f,
-                                style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.6.dp.toPx())
-                            )
-                            drawArc(
-                                color = Gold400,
-                                startAngle = -90f,
-                                sweepAngle = 180f,
-                                useCenter = true,
-                                topLeft = Offset(center.x - r * 0.58f, center.y - r * 0.58f),
-                                size = androidx.compose.ui.geometry.Size(r * 1.16f, r * 1.16f)
-                            )
-                            for (deg in 0 until 360 step 45) {
-                                val rad = Math.toRadians(deg.toDouble())
-                                val x1 = center.x + (r * 0.76f) * kotlin.math.cos(rad).toFloat()
-                                val y1 = center.y + (r * 0.76f) * kotlin.math.sin(rad).toFloat()
-                                val x2 = center.x + r * kotlin.math.cos(rad).toFloat()
-                                val y2 = center.y + r * kotlin.math.sin(rad).toFloat()
-                                drawLine(
-                                    color = Gold400,
-                                    start = Offset(x1, y1),
-                                    end = Offset(x2, y2),
-                                    strokeWidth = 1.5.dp.toPx()
-                                )
-                            }
-                        }
-                    }
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Outlined.Settings,
+                        contentDescription = "الإعدادات",
+                        tint = PrimaryTextColor,
+                        modifier = Modifier.size(20.dp)
+                    )
                 }
             }
 
-            Text(
-                text = arabicDateFormatted,
-                fontSize = 10.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = Slate400,
-                style = TextStyle(fontFeatureSettings = "tnum"),
-                maxLines = 1,
-                softWrap = false,
-                modifier = Modifier
-                    .clickable { onSyncRealTime() }
-                    .testTag("btn_sync_realtime_clock")
-            )
+            Box {
+                Surface(
+                    onClick = { showOverflowMenu = true },
+                    color = Slate900,
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, BankingHairline),
+                    modifier = Modifier
+                        .size(40.dp)
+                        .testTag("btn_home_more_menu")
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Default.MoreHoriz,
+                            contentDescription = "المزيد",
+                            tint = PrimaryTextColor,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+
+                DropdownMenu(
+                    expanded = showOverflowMenu,
+                    onDismissRequest = { showOverflowMenu = false },
+                    modifier = Modifier
+                        .background(Slate900)
+                        .border(1.dp, BankingHairline, RoundedCornerShape(12.dp))
+                ) {
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                text = "حاسبة الاشتراكات",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = PrimaryTextColor
+                            )
+                        },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Filled.Calculate,
+                                contentDescription = null,
+                                tint = PrimaryAccent,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        },
+                        onClick = {
+                            showOverflowMenu = false
+                            onOpenCalculator()
+                        },
+                        modifier = Modifier.testTag("btn_open_subscription_calculator")
+                    )
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                text = "ملف مشترك جديد",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = PrimaryTextColor
+                            )
+                        },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Outlined.PersonAdd,
+                                contentDescription = null,
+                                tint = PrimaryAccent,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        },
+                        onClick = {
+                            showOverflowMenu = false
+                            onOpenNewProfile()
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                text = "تقرير المتأخرين ($unpaidCount)",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = PrimaryTextColor
+                            )
+                        },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Outlined.WarningAmber,
+                                contentDescription = null,
+                                tint = Rose500,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        },
+                        onClick = {
+                            showOverflowMenu = false
+                            onOpenRenewalReport()
+                        }
+                    )
+                    HorizontalDivider(color = BankingHairline)
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                text = if (canUndo && lastUndoLabel.isNotBlank()) "تراجع: $lastUndoLabel" else if (isEnglish) "Undo" else "تراجع",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (canUndo) PrimaryTextColor else Slate400
+                            )
+                        },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.Undo,
+                                contentDescription = null,
+                                tint = if (canUndo) PrimaryAccent else Slate400,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        },
+                        onClick = {
+                            showOverflowMenu = false
+                            onUndo()
+                        },
+                        modifier = Modifier.testTag("btn_undo_action")
+                    )
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                text = if (canRedo && lastRedoLabel.isNotBlank()) "إعادة: $lastRedoLabel" else if (isEnglish) "Redo" else "إعادة",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (canRedo) PrimaryTextColor else Slate400
+                            )
+                        },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.Redo,
+                                contentDescription = null,
+                                tint = if (canRedo) PrimaryAccent else Slate400,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        },
+                        onClick = {
+                            showOverflowMenu = false
+                            onRedo()
+                        },
+                        modifier = Modifier.testTag("btn_redo_action")
+                    )
+                    HorizontalDivider(color = BankingHairline)
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                text = if (isEnglish) "تبديل للعربية" else "تبديل اللغة (EN / AR)",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = PrimaryTextColor
+                            )
+                        },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Filled.Language,
+                                contentDescription = null,
+                                tint = PrimaryAccent,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        },
+                        onClick = {
+                            showOverflowMenu = false
+                            onToggleLanguage()
+                        },
+                        modifier = Modifier.testTag("btn_toggle_language_menu")
+                    )
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                text = if (isLightThemeMode) "الوضع الليلي" else "الوضع الفاتح",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = PrimaryTextColor
+                            )
+                        },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = if (isLightThemeMode) Icons.Filled.DarkMode else Icons.Filled.LightMode,
+                                contentDescription = null,
+                                tint = PrimaryAccent,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        },
+                        onClick = {
+                            showOverflowMenu = false
+                            toggleLightDarkThemeMode(context)
+                        },
+                        modifier = Modifier.testTag("btn_toggle_light_dark_theme")
+                    )
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                text = "سجل النشاطات",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = PrimaryTextColor
+                            )
+                        },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Filled.History,
+                                contentDescription = null,
+                                tint = Slate400,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        },
+                        onClick = {
+                            showOverflowMenu = false
+                            onOpenActivityLog()
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                text = "واجهة الويب",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = PrimaryTextColor
+                            )
+                        },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Filled.Visibility,
+                                contentDescription = null,
+                                tint = Slate400,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        },
+                        onClick = {
+                            showOverflowMenu = false
+                            onOpenWebView()
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                text = "تحديث التاريخ والوقت",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = PrimaryTextColor
+                            )
+                        },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Filled.Refresh,
+                                contentDescription = null,
+                                tint = Emerald500,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        },
+                        onClick = {
+                            showOverflowMenu = false
+                            onSyncRealTime()
+                        },
+                        modifier = Modifier.testTag("btn_sync_realtime_clock")
+                    )
+                }
+            }
         }
     }
 }
@@ -2058,40 +2196,52 @@ private fun TopAppBarSection(
 private fun HeroCollectionKpiCard(
     paidCount: Int,
     totalCount: Int,
+    collectedAmount: Int,
+    expectedAmount: Int,
     nowMillis: Long,
     onClickAlert: (Int) -> Unit,
     onRenewGroupCycle: (Int) -> Unit = {}
 ) {
-    val safeTotal = totalCount.coerceAtLeast(1)
-    val progressFraction = (paidCount.toFloat() / safeTotal.toFloat()).coerceIn(0f, 1f)
+    val safeExpected = expectedAmount.coerceAtLeast(1)
+    val progressFraction = if (expectedAmount > 0) {
+        (collectedAmount.toFloat() / safeExpected.toFloat()).coerceIn(0f, 1f)
+    } else if (totalCount > 0) {
+        (paidCount.toFloat() / totalCount.toFloat()).coerceIn(0f, 1f)
+    } else {
+        0f
+    }
+    val shortArabicDate = remember(nowMillis) {
+        try {
+            SimpleDateFormat("EEEE d MMMM", Locale("ar", "EG")).format(Date(nowMillis))
+        } catch (_: Exception) {
+            ReminderScheduler.formatLiveClockSummaryAr(nowMillis)
+        }
+    }
     val day1Left = remember(nowMillis) { ReminderScheduler.calculateDaysUntilRenewal(1, nowMillis) }
     val day16Left = remember(nowMillis) { ReminderScheduler.calculateDaysUntilRenewal(16, nowMillis) }
     val alertGroupDay = if (day16Left <= day1Left) 16 else 1
-    val alertDaysLeft = minOf(day1Left, day16Left)
     val alertText = when {
-        day16Left == 0 -> "تنبيه: موعد تجديد جروب يوم 16 اليوم 🚨"
-        day1Left == 0 -> "تنبيه: موعد تجديد جروب يوم 1 اليوم 🚨"
-        else -> "تنبيه: موعد تجديد جروب يوم $alertGroupDay اليوم 🚨"
+        day16Left == 0 -> "موعد تجديد جروب يوم 16 اليوم"
+        day1Left == 0 -> "موعد تجديد جروب يوم 1 اليوم"
+        else -> "موعد تجديد جروب يوم $alertGroupDay القادم"
     }
 
-    val heroFill = if (!isLightThemeMode) Color(0xFF18181B) else Slate900
-    Surface(
-        color = heroFill,
-        shape = RoundedCornerShape(22.dp),
-        shadowElevation = 6.dp,
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag("hero_collection_kpi_card")
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Column(
+        Surface(
+            color = Slate900,
+            shape = RoundedCornerShape(20.dp),
+            border = BorderStroke(1.dp, BankingHairline),
             modifier = Modifier
                 .fillMaxWidth()
-                .background(heroFill)
+                .testTag("hero_collection_kpi_card")
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 18.dp, vertical = 14.dp),
+                    .padding(horizontal = 18.dp, vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Row(
@@ -2099,76 +2249,90 @@ private fun HeroCollectionKpiCard(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // Right side in RTL: إجمالي التحصيل
                     Text(
-                        text = "إجمالي التحصيل",
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = PrimaryTextColor
+                        text = "إجمالي التحصيل • $shortArabicDate",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Slate400,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
                     )
-
-                    // Left side in RTL: 19 / 51 in warm metallic gold
                     Text(
-                        text = "$paidCount / $totalCount",
-                        fontSize = 26.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = Gold300,
-                        style = TextStyle(fontFeatureSettings = "tnum")
+                        text = "$paidCount / $totalCount مشترك",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Slate400,
+                        style = TextStyle(fontFeatureSettings = "tnum"),
+                        maxLines = 1,
+                        softWrap = false
                     )
                 }
 
-                // شريط تقدم عريض متدرج أخضر زمردي -> ذهبي معدني
+                Row(
+                    verticalAlignment = Alignment.Bottom,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = "${fmt(collectedAmount)} / ${fmt(expectedAmount)}",
+                        fontSize = 24.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = PrimaryTextColor,
+                        style = TextStyle(fontFeatureSettings = "tnum"),
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                    Text(
+                        text = "ج.م",
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Slate400,
+                        modifier = Modifier.padding(bottom = 3.dp)
+                    )
+                }
+
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(11.dp)
+                        .height(7.dp)
                         .clip(RoundedCornerShape(50))
-                        .background(Emerald500.copy(alpha = 0.82f))
+                        .background(Slate800)
                 ) {
                     Box(
                         modifier = Modifier
-                            .fillMaxWidth(progressFraction.coerceIn(0.15f, 1f))
-                            .height(11.dp)
+                            .fillMaxWidth(progressFraction.coerceIn(0.03f, 1f))
+                            .height(7.dp)
                             .clip(RoundedCornerShape(50))
-                            .background(
-                                Brush.horizontalGradient(
-                                    colors = listOf(Emerald400, GoldMetallicLight, GoldMetallicDark)
-                                )
-                            )
+                            .background(PrimaryAccent)
                     )
                 }
             }
+        }
 
-            // خط فاصل ذهبي ناعم يفصل البطاقة عن شريط التنبيه الكهرماني السفلي
-            HorizontalDivider(
-                thickness = 1.dp,
-                color = Gold400.copy(alpha = 0.35f)
-            )
-
-            // شريط التنبيه الكهرماني البارز بأسفل البطاقة وبداخله زر ذهبي واضح "تجديد وتقرير" على اليسار
+        // تنبيه موعد التجديد بخلفية صفراء فاتحة وزر أزرق "تجديد وتقرير"
+        Surface(
+            color = if (isLightThemeMode) Color(0xFFFEF3C7) else Amber500.copy(alpha = 0.14f),
+            shape = RoundedCornerShape(16.dp),
+            border = BorderStroke(
+                1.dp,
+                if (isLightThemeMode) Color(0xFFFDE68A) else Amber500.copy(alpha = 0.35f)
+            ),
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { onClickAlert(alertGroupDay) }
+        ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(
-                        Brush.horizontalGradient(
-                            colors = listOf(
-                                Gold950.copy(alpha = 0.72f),
-                                Amber500.copy(alpha = 0.18f),
-                                Gold950.copy(alpha = 0.85f)
-                            )
-                        )
-                    )
-                    .clickable { onClickAlert(alertGroupDay) }
                     .padding(horizontal = 14.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                // Right side in RTL: تنبيه: موعد تجديد جروب يوم 16 اليوم 🚨
                 Text(
                     text = alertText,
                     fontSize = 13.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = PrimaryTextColor,
+                    fontWeight = FontWeight.Bold,
+                    color = if (isLightThemeMode) Color(0xFF78350F) else PrimaryTextColor,
                     maxLines = 1,
                     softWrap = false,
                     overflow = TextOverflow.Ellipsis,
@@ -2177,26 +2341,19 @@ private fun HeroCollectionKpiCard(
                         .padding(end = 8.dp)
                 )
 
-                // Left side in RTL: Solid Bright Metallic Gold "تجديد وتقرير" Capsule Button
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(50))
-                        .background(
-                            Brush.horizontalGradient(
-                                colors = listOf(GoldMetallicLight, GoldMetallicDark)
-                            )
-                        )
-                        .clickable { onRenewGroupCycle(alertGroupDay) }
-                        .padding(horizontal = 16.dp, vertical = 7.dp),
-                    contentAlignment = Alignment.Center
+                Surface(
+                    onClick = { onRenewGroupCycle(alertGroupDay) },
+                    color = PrimaryAccent,
+                    shape = RoundedCornerShape(50)
                 ) {
                     Text(
                         text = "تجديد وتقرير",
                         fontSize = 12.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = GoldBadgeDarkText,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White,
                         maxLines = 1,
-                        softWrap = false
+                        softWrap = false,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 7.dp)
                     )
                 }
             }
@@ -2213,36 +2370,25 @@ private fun BankingQuickActionsDock(
     onOpenEarlyRenewal: () -> Unit,
     onOpenArchived: () -> Unit
 ) {
-    // 4 أزرار دائرية داكنة كبيرة بإطار ذهبي واضح في صف واحد متناسق (مطابقة للصورة المرفقة)
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 2.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // 1. الأرشيف (أقصى اليمين في RTL أو حسب الترتيب) — نضع الأرشيف، دفع الشهر، إضافة خط، إضافة مشترك
         BankingCircularGoldActionItem(
-            label = "الأرشيف",
-            iconType = "archive",
-            badgeText = if (archivedCount > 0) archivedCount.toString() else "1",
-            onClick = onOpenArchived,
+            label = "إضافة مشترك",
+            icon = Icons.Outlined.PersonAdd,
+            badgeText = null,
+            onClick = onAddSubscriber,
             modifier = Modifier
                 .weight(1f)
-                .testTag("btn_open_archived_subscribers_modal")
-        )
-        BankingCircularGoldActionItem(
-            label = "دفع الشهر",
-            iconType = "dollar_coin",
-            badgeText = if (preRenewedCount > 0) preRenewedCount.toString() else null,
-            onClick = onOpenEarlyRenewal,
-            modifier = Modifier
-                .weight(1f)
-                .testTag("btn_open_early_renewal_rollover_modal")
+                .testTag("btn_open_add_sub")
         )
         BankingCircularGoldActionItem(
             label = "إضافة خط",
-            iconType = "plus",
+            icon = Icons.Outlined.Router,
             badgeText = null,
             onClick = onAddLine,
             modifier = Modifier
@@ -2250,13 +2396,23 @@ private fun BankingQuickActionsDock(
                 .testTag("btn_open_add_line")
         )
         BankingCircularGoldActionItem(
-            label = "إضافة مشترك",
-            iconType = "plus",
-            badgeText = null,
-            onClick = onAddSubscriber,
+            label = "دفع الشهر",
+            icon = Icons.Outlined.AccountBalanceWallet,
+            badgeText = if (preRenewedCount > 0) preRenewedCount.toString() else null,
+            onClick = onOpenEarlyRenewal,
             modifier = Modifier
                 .weight(1f)
-                .testTag("btn_open_add_sub")
+                .testTag("btn_open_early_renewal_rollover_modal")
+        )
+        BankingCircularGoldActionItem(
+            label = "الأرشيف",
+            icon = Icons.Outlined.Inventory2,
+            badgeText = if (archivedCount > 0) archivedCount.toString() else null,
+            isAlertBadge = true,
+            onClick = onOpenArchived,
+            modifier = Modifier
+                .weight(1f)
+                .testTag("btn_open_archived_subscribers_modal")
         )
     }
 }
@@ -2264,22 +2420,24 @@ private fun BankingQuickActionsDock(
 @Composable
 private fun BankingCircularGoldActionItem(
     label: String,
-    iconType: String,
+    icon: ImageVector,
     badgeText: String?,
+    isAlertBadge: Boolean = false,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val squircleFill = if (!isLightThemeMode) Color(0xFF141417) else Slate900
     Box(
         modifier = modifier,
         contentAlignment = Alignment.Center
     ) {
         Surface(
             onClick = onClick,
-            color = squircleFill,
-            shape = RoundedCornerShape(20.dp),
-            shadowElevation = 6.dp,
-            modifier = Modifier.size(78.dp)
+            color = Slate900,
+            shape = RoundedCornerShape(18.dp),
+            border = BorderStroke(1.dp, BankingHairline),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(84.dp)
         ) {
             Column(
                 modifier = Modifier
@@ -2288,52 +2446,27 @@ private fun BankingCircularGoldActionItem(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
-                when (iconType) {
-                    "archive" -> {
-                        Icon(
-                            imageVector = Icons.Filled.Inventory2,
-                            contentDescription = label,
-                            tint = Gold400,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
-                    "dollar_coin" -> {
-                        Box(
-                            modifier = Modifier
-                                .size(24.dp)
-                                .clip(CircleShape)
-                                .background(
-                                    Brush.linearGradient(
-                                        colors = listOf(GoldMetallicLight, GoldMetallicDark)
-                                    )
-                                ),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = "$",
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = GoldBadgeDarkText,
-                                style = TextStyle(fontFeatureSettings = "tnum")
-                            )
-                        }
-                    }
-                    else -> {
-                        Icon(
-                            imageVector = Icons.Default.Add,
-                            contentDescription = label,
-                            tint = Gold400,
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
+                Box(
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(PrimaryAccentSoft),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = label,
+                        tint = PrimaryAccent,
+                        modifier = Modifier.size(20.dp)
+                    )
                 }
 
-                Spacer(modifier = Modifier.height(5.dp))
+                Spacer(modifier = Modifier.height(6.dp))
 
                 Text(
                     text = label,
                     fontSize = 11.sp,
-                    fontWeight = FontWeight.ExtraBold,
+                    fontWeight = FontWeight.Bold,
                     color = PrimaryTextColor,
                     maxLines = 1,
                     softWrap = false,
@@ -2345,22 +2478,18 @@ private fun BankingCircularGoldActionItem(
         if (!badgeText.isNullOrBlank()) {
             Box(
                 modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(start = 6.dp, top = 2.dp)
-                    .size(22.dp)
+                    .align(Alignment.TopEnd)
+                    .padding(top = 4.dp, end = 4.dp)
+                    .size(20.dp)
                     .clip(CircleShape)
-                    .background(
-                        Brush.linearGradient(
-                            colors = listOf(GoldMetallicLight, GoldMetallicDark)
-                        )
-                    ),
+                    .background(if (isAlertBadge) Rose600 else PrimaryAccent),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = badgeText,
-                    fontSize = 11.sp,
+                    fontSize = 10.sp,
                     fontWeight = FontWeight.ExtraBold,
-                    color = GoldBadgeDarkText,
+                    color = Color.White,
                     style = TextStyle(fontFeatureSettings = "tnum"),
                     maxLines = 1,
                     softWrap = false
@@ -2386,106 +2515,102 @@ private fun BankingSectionHeader(
     onUndo: () -> Unit = {},
     onRedo: () -> Unit = {}
 ) {
-    Surface(
-        color = Slate900,
-        shape = RoundedCornerShape(18.dp),
-        border = BorderStroke(1.dp, BankingHairline),
-        modifier = Modifier.fillMaxWidth()
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+            Text(
+                text = title,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = PrimaryTextColor,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = subtitle,
+                fontSize = 12.sp,
+                color = Slate400,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Surface(
+                onClick = onUndo,
+                color = Slate900,
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(1.dp, BankingHairline),
+                modifier = Modifier
+                    .size(40.dp)
+                    .testTag("btn_undo_action")
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Surface(
-                        onClick = onBackClick,
-                        color = Slate800,
-                        shape = RoundedCornerShape(12.dp),
-                        border = BorderStroke(1.dp, BankingHairline),
-                        modifier = Modifier.heightIn(min = 40.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = backLabel,
-                                tint = Gold300,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Text(
-                                text = backLabel,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color.White,
-                                maxLines = 1,
-                                softWrap = false
-                            )
-                        }
-                    }
-
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = title,
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White,
-                            maxLines = 1,
-                            softWrap = false,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = subtitle,
-                            fontSize = 10.sp,
-                            color = Slate400,
-                            maxLines = 1,
-                            softWrap = false,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.Undo,
+                        contentDescription = if (isEnglish) "Undo" else "تراجع",
+                        tint = if (canUndo) PrimaryTextColor else Slate400,
+                        modifier = Modifier.size(18.dp)
+                    )
                 }
+            }
 
-                if (!actionLabel.isNullOrBlank()) {
-                    Surface(
-                        onClick = onActionClick,
-                        color = Gold600,
-                        shape = RoundedCornerShape(11.dp)
+            if (!actionLabel.isNullOrBlank()) {
+                Surface(
+                    onClick = onActionClick,
+                    color = PrimaryAccent,
+                    shape = RoundedCornerShape(50)
+                ) {
+                    Text(
+                        text = actionLabel,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White,
+                        maxLines = 1,
+                        softWrap = false,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+                    )
+                }
+            } else {
+                Surface(
+                    onClick = onBackClick,
+                    color = Slate900,
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, BankingHairline)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = backLabel,
+                            tint = PrimaryAccent,
+                            modifier = Modifier.size(16.dp)
+                        )
                         Text(
-                            text = actionLabel,
-                            fontSize = 10.sp,
+                            text = backLabel,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color.White,
-                            maxLines = 1,
-                            softWrap = false,
-                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 8.dp)
+                            color = PrimaryTextColor
                         )
                     }
                 }
             }
-
-            BankingUndoRedoControl(
-                canUndo = canUndo,
-                canRedo = canRedo,
-                lastUndoLabel = lastUndoLabel,
-                lastRedoLabel = lastRedoLabel,
-                isEnglish = isEnglish,
-                onUndo = onUndo,
-                onRedo = onRedo
-            )
         }
     }
 }
@@ -3096,77 +3221,58 @@ fun SortSelectorRow(
         modifier = modifier
             .fillMaxWidth()
             .horizontalScroll(rememberScrollState())
-            .background(if (isLightThemeMode) Slate950 else Color(0xFF121620), RoundedCornerShape(14.dp))
-            .border(1.dp, Slate800, RoundedCornerShape(14.dp))
-            .padding(horizontal = 10.dp, vertical = 7.dp),
+            .padding(vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            modifier = Modifier.padding(end = 4.dp)
-        ) {
-            Icon(
-                imageVector = Icons.Default.Tune,
-                contentDescription = "ترتيب",
-                tint = Gold400,
-                modifier = Modifier.size(14.dp)
-            )
-            Text(
-                text = "ترتيب:",
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Black,
-                color = Slate300,
-                maxLines = 1,
-                softWrap = false
-            )
-        }
-
-        // Toggle Sort Direction Button (تصاعدي ⬆️ / تنازلي ⬇️)
-        Surface(
-            onClick = onToggleDirection,
-            color = if (sortDirection == SortDirection.ASC) Cyan950 else Indigo950,
-            shape = RoundedCornerShape(8.dp),
-            border = BorderStroke(1.dp, if (sortDirection == SortDirection.ASC) Cyan400 else Indigo400),
-            modifier = Modifier.testTag("btn_toggle_sort_direction")
-        ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(3.dp)
-            ) {
-                Text(
-                    text = if (sortDirection == SortDirection.ASC) "⬆️ تصاعدي" else "⬇️ تنازلي",
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Black,
-                    color = if (sortDirection == SortDirection.ASC) Cyan300 else Indigo300,
-                    maxLines = 1,
-                    softWrap = false
-                )
-            }
-        }
+        Text(
+            text = "ترتيب",
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = Slate400,
+            maxLines = 1,
+            softWrap = false,
+            modifier = Modifier.padding(end = 2.dp)
+        )
 
         SortChip(
-            label = "تاريخ التجديد (القريب أولاً)",
+            label = "تاريخ التجديد",
             selected = sortBy == SubscriberSortBy.RENEWAL_DAY,
             onClick = { onSortByChange(SubscriberSortBy.RENEWAL_DAY) },
             testTag = "sort_by_renewal_day"
         )
 
         SortChip(
-            label = "الاسم (أبجدياً)",
+            label = "الاسم",
             selected = sortBy == SubscriberSortBy.NAME,
             onClick = { onSortByChange(SubscriberSortBy.NAME) },
             testTag = "sort_by_name"
         )
 
         SortChip(
-            label = "المبلغ المطلوب 💰",
+            label = "المبلغ",
             selected = sortBy == SubscriberSortBy.REQUIRED_AMOUNT,
             onClick = { onSortByChange(SubscriberSortBy.REQUIRED_AMOUNT) },
             testTag = "sort_by_required_amount"
         )
+
+        Surface(
+            onClick = onToggleDirection,
+            color = Slate900,
+            shape = RoundedCornerShape(50),
+            border = BorderStroke(1.dp, BankingHairline),
+            modifier = Modifier.testTag("btn_toggle_sort_direction")
+        ) {
+            Text(
+                text = if (sortDirection == SortDirection.ASC) "تصاعدي" else "تنازلي",
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                color = PrimaryTextColor,
+                maxLines = 1,
+                softWrap = false,
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
+            )
+        }
 
         SortChip(
             label = "حالة السداد",
@@ -3185,19 +3291,19 @@ fun SortSelectorRow(
         if (sortBy != SubscriberSortBy.DEFAULT) {
             Surface(
                 onClick = { onSortByChange(SubscriberSortBy.DEFAULT) },
-                color = DarkElevatedControl,
-                shape = RoundedCornerShape(8.dp),
-                border = BorderStroke(1.dp, Slate700),
+                color = Slate800,
+                shape = RoundedCornerShape(50),
+                border = BorderStroke(1.dp, BankingHairline),
                 modifier = Modifier.testTag("sort_by_default")
             ) {
                 Text(
-                    text = "الافتراضي ✕",
-                    fontSize = 10.sp,
+                    text = "الافتراضي",
+                    fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
-                    color = PrimaryTextColor,
+                    color = Slate400,
                     maxLines = 1,
                     softWrap = false,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
                 )
             }
         }
@@ -3213,22 +3319,22 @@ private fun SortChip(
 ) {
     Surface(
         onClick = onClick,
-        color = if (selected) Gold500 else DarkElevatedControl,
-        shape = RoundedCornerShape(8.dp),
+        color = if (selected) PrimaryAccent else Slate900,
+        shape = RoundedCornerShape(50),
         border = BorderStroke(
             1.dp,
-            if (selected) Gold300 else Slate700
+            if (selected) PrimaryAccent else BankingHairline
         ),
         modifier = Modifier.testTag(testTag)
     ) {
         Text(
             text = label,
-            fontSize = 11.sp,
-            fontWeight = if (selected) FontWeight.Black else FontWeight.Bold,
-            color = if (selected) Slate950 else Slate300,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+            color = if (selected) Color.White else PrimaryTextColor,
             maxLines = 1,
             softWrap = false,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
         )
     }
 }
@@ -3266,9 +3372,9 @@ private fun RouterLineGroupCard(
     onDeleteSubscriber: (Subscriber) -> Unit
 ) {
     Surface(
-        color = if (!isLightThemeMode) Color(0xFF18181B) else Slate900,
+        color = Slate900,
         shape = RoundedCornerShape(18.dp),
-        shadowElevation = 4.dp,
+        border = BorderStroke(1.dp, BankingHairline),
         modifier = Modifier
             .fillMaxWidth()
             .testTag("single_line_card_${line.id}")
@@ -3293,14 +3399,13 @@ private fun RouterLineGroupCard(
                 Box(
                     modifier = Modifier
                         .size(40.dp)
-                        .background(Indigo500.copy(alpha = 0.2f), RoundedCornerShape(12.dp))
-                        .border(1.dp, Indigo500.copy(alpha = 0.35f), RoundedCornerShape(12.dp)),
+                        .background(PrimaryAccentSoft, RoundedCornerShape(12.dp)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Router,
+                        imageVector = Icons.Outlined.Router,
                         contentDescription = line.name,
-                        tint = Indigo400
+                        tint = PrimaryAccent
                     )
                 }
 
@@ -3313,7 +3418,7 @@ private fun RouterLineGroupCard(
                             text = line.name,
                             fontWeight = FontWeight.Black,
                             fontSize = 15.sp,
-                            color = Color.White
+                            color = PrimaryTextColor
                         )
                         val isDay16 = line.renewalDay == 16
                         Box(
@@ -3524,28 +3629,28 @@ private fun RouterLineGroupCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "👥 الأرقام المشتركة مع ${line.name} (${subscribers.size} من ${allLineSubscribers.size}):",
+                    text = "الأرقام الأساسية مع ${line.name} (${subscribers.size} من ${allLineSubscribers.size})",
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Black,
-                    color = Color.White
+                    color = PrimaryTextColor
                 )
             }
 
-            // فلترة سريعة للأرقام المشتركة في هذا الخط (الكل / لم يدفعوا / متأخر شهرين / تم الدفع / مميز / ينتهي قريباً)
+            // فلترة سريعة للأرقام المشتركة في هذا الخط
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState())
-                    .background(Slate950, RoundedCornerShape(12.dp))
-                    .border(1.dp, Slate800, RoundedCornerShape(12.dp))
+                    .background(Slate800, RoundedCornerShape(12.dp))
+                    .border(1.dp, BankingHairline, RoundedCornerShape(12.dp))
                     .padding(4.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 FilterSegmentButton(
                     text = "الكل (${allLineSubscribers.size})",
                     selected = paymentFilter == PaymentFilter.ALL,
-                    selectedColor = Indigo600,
-                    textColor = Color.White,
+                    selectedColor = PrimaryAccent,
+                    textColor = PrimaryTextColor,
                     onClick = { onPaymentFilterChange(PaymentFilter.ALL) },
                     modifier = Modifier.testTag("filter_status_all")
                 )
@@ -3784,11 +3889,11 @@ fun SubscriberItemCard(
     val isUrgent = normalizedLabel == "urgent"
     val labelComposeColor = Color(labelOption.hexColor)
     val bgColor = when {
-        isVip -> Color(0xFF2B210B)
-        isUrgent -> Color(0xFF2F121D)
+        isVip -> if (isLightThemeMode) Color(0xFFFEF9C3) else Color(0xFF2B210B)
+        isUrgent -> if (isLightThemeMode) Color(0xFFFFE4E6) else Color(0xFF2F121D)
         isHighlighted && !isLightThemeMode -> Color(0xFF282110)
-        isHighlighted && isLightThemeMode -> Color(0xFF282214)
-        else -> DarkCardSurface
+        isHighlighted && isLightThemeMode -> PrimaryAccentSoft
+        else -> Slate900
     }
 
     val shortLineTag = remember(line, effectiveRenewalDay, onOpenLine) {
@@ -3807,10 +3912,10 @@ fun SubscriberItemCard(
         .fillMaxWidth()
         .testTag("subscriber_card_${sub.id}")
     val cardBorder = when {
-        isHighlighted -> BorderStroke(2.dp, Gold400)
-        isVip -> BorderStroke(1.3.dp, Gold400.copy(alpha = 0.70f))
-        isUrgent -> BorderStroke(1.3.dp, Rose400.copy(alpha = 0.72f))
-        else -> null
+        isHighlighted -> BorderStroke(2.dp, PrimaryAccent)
+        isVip -> BorderStroke(1.2.dp, Gold400.copy(alpha = 0.70f))
+        isUrgent -> BorderStroke(1.2.dp, Rose400.copy(alpha = 0.72f))
+        else -> BorderStroke(1.dp, BankingHairline)
     }
 
     val cardBodyContent: @Composable () -> Unit = {
@@ -3999,7 +4104,7 @@ fun SubscriberItemCard(
                     Surface(
                         onClick = { onOpenLine?.invoke() },
                         enabled = onOpenLine != null,
-                        color = if (onOpenLine != null) Gold400.copy(alpha = 0.18f) else DarkElevatedControl,
+                        color = if (onOpenLine != null) Gold400.copy(alpha = 0.18f) else Slate800,
                         shape = RoundedCornerShape(50),
                         modifier = Modifier.testTag("btn_open_line_group_${sub.id}")
                     ) {
@@ -4173,7 +4278,7 @@ fun SubscriberItemCard(
             // 2. زر "تأكيد السداد ✓" ممتلئ بالداكن المرتفع/الأخضر بدون إطار مفرغ
             Surface(
                 onClick = onTogglePaid,
-                color = if (isPaid) Emerald500.copy(alpha = 0.24f) else DarkElevatedControl,
+                color = if (isPaid) Emerald500.copy(alpha = 0.24f) else Slate800,
                 shape = RoundedCornerShape(50),
                 modifier = Modifier
                     .weight(1f)
@@ -4201,7 +4306,7 @@ fun SubscriberItemCard(
             // 3. زر أيقونة دائرية ممتلئة للاتصال الهاتفي المباشر (tel:)
             Surface(
                 onClick = { ExternalIntentHelper.openDialer(context, sub.phone) },
-                color = DarkElevatedControl,
+                color = Slate800,
                 shape = CircleShape,
                 modifier = Modifier
                     .size(40.dp)
@@ -4254,7 +4359,7 @@ fun SubscriberItemCard(
 
             Surface(
                 onClick = onEdit,
-                color = DarkElevatedControl,
+                color = Slate800,
                 shape = RoundedCornerShape(10.dp),
                 modifier = Modifier.testTag("btn_edit_sub_${sub.id}")
             ) {
@@ -4280,7 +4385,7 @@ fun SubscriberItemCard(
 
             Surface(
                 onClick = onCopyPhone,
-                color = DarkElevatedControl,
+                color = Slate800,
                 shape = RoundedCornerShape(10.dp),
                 modifier = Modifier.testTag("btn_copy_phone_${sub.id}")
             ) {
@@ -4306,7 +4411,7 @@ fun SubscriberItemCard(
 
             Surface(
                 onClick = onEarlyRenew,
-                color = if (sub.isPreRenewed) Emerald500.copy(alpha = 0.24f) else DarkElevatedControl,
+                color = if (sub.isPreRenewed) Emerald500.copy(alpha = 0.24f) else Slate800,
                 shape = RoundedCornerShape(10.dp),
                 modifier = Modifier.testTag("btn_early_renew_sub_${sub.id}")
             ) {
@@ -4332,7 +4437,7 @@ fun SubscriberItemCard(
 
             Surface(
                 onClick = onToggleTwoMonthsOverdue,
-                color = if (isTwoMonthsOverdue) Rose500.copy(alpha = 0.28f) else DarkElevatedControl,
+                color = if (isTwoMonthsOverdue) Rose500.copy(alpha = 0.28f) else Slate800,
                 shape = RoundedCornerShape(10.dp),
                 modifier = Modifier.testTag("btn_two_months_overdue_${sub.id}")
             ) {
@@ -4358,7 +4463,7 @@ fun SubscriberItemCard(
 
             Surface(
                 onClick = onPostponePayment,
-                color = if (sub.isPostponed) Amber500.copy(alpha = 0.24f) else DarkElevatedControl,
+                color = if (sub.isPostponed) Amber500.copy(alpha = 0.24f) else Slate800,
                 shape = RoundedCornerShape(10.dp),
                 modifier = Modifier.testTag("btn_postpone_payment_${sub.id}")
             ) {
@@ -4388,7 +4493,7 @@ fun SubscriberItemCard(
                         val nextExtraPrice = if (sub.extraPrice > 0) sub.extraPrice else 120
                         onRolloverOverdue("extra_only", nextExtraPrice, null)
                     },
-                    color = if (sub.isRolledOverExtraOnly) Amber500.copy(alpha = 0.25f) else DarkElevatedControl,
+                    color = if (sub.isRolledOverExtraOnly) Amber500.copy(alpha = 0.25f) else Slate800,
                     shape = RoundedCornerShape(10.dp),
                     modifier = Modifier.testTag("btn_sub_rollover_extra_only_${sub.id}")
                 ) {
@@ -4406,7 +4511,7 @@ fun SubscriberItemCard(
                         val nextExtraPrice = if (sub.extraPrice > 0) sub.extraPrice else 120
                         onRolloverOverdue("basic_and_extra", nextExtraPrice, null)
                     },
-                    color = if (sub.isRolledOverBasicAndExtra) Cyan500.copy(alpha = 0.25f) else DarkElevatedControl,
+                    color = if (sub.isRolledOverBasicAndExtra) Cyan500.copy(alpha = 0.25f) else Slate800,
                     shape = RoundedCornerShape(10.dp),
                     modifier = Modifier.testTag("btn_sub_rollover_basic_and_extra_${sub.id}")
                 ) {
@@ -4422,7 +4527,7 @@ fun SubscriberItemCard(
 
             Surface(
                 onClick = onAddExtraPackage,
-                color = DarkElevatedControl,
+                color = Slate800,
                 shape = RoundedCornerShape(10.dp),
                 modifier = Modifier.testTag("btn_extra_pkg_sub_${sub.id}")
             ) {
@@ -4448,7 +4553,7 @@ fun SubscriberItemCard(
 
             Surface(
                 onClick = onArchive,
-                color = DarkElevatedControl,
+                color = Slate800,
                 shape = RoundedCornerShape(10.dp),
                 modifier = Modifier.testTag("btn_archive_sub_${sub.id}")
             ) {
@@ -4505,9 +4610,8 @@ fun SubscriberItemCard(
         Surface(
             onClick = onCardClick,
             color = bgColor,
-            shape = RoundedCornerShape(16.dp),
+            shape = RoundedCornerShape(18.dp),
             border = cardBorder,
-            shadowElevation = if (isHighlighted) 8.dp else 4.dp,
             modifier = cardModifierWithTag
         ) {
             cardBodyContent()
@@ -4515,9 +4619,8 @@ fun SubscriberItemCard(
     } else {
         Surface(
             color = bgColor,
-            shape = RoundedCornerShape(16.dp),
+            shape = RoundedCornerShape(18.dp),
             border = cardBorder,
-            shadowElevation = if (isHighlighted) 8.dp else 4.dp,
             modifier = cardModifierWithTag
         ) {
             cardBodyContent()
@@ -4718,7 +4821,7 @@ fun CompactSearchField(
             fontWeight = FontWeight.Bold,
             fontFeatureSettings = "tnum"
         ),
-        cursorBrush = SolidColor(Gold400),
+        cursorBrush = SolidColor(PrimaryAccent),
         modifier = modifier
             .fillMaxWidth()
             .testTag(testTag),
@@ -4726,11 +4829,11 @@ fun CompactSearchField(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(46.dp)
+                    .height(48.dp)
                     .background(Slate900, RoundedCornerShape(16.dp))
                     .border(
                         width = 1.dp,
-                        color = if (isActive) Gold500 else BankingHairline,
+                        color = if (isActive) PrimaryAccent else BankingHairline,
                         shape = RoundedCornerShape(16.dp)
                     )
                     .padding(horizontal = 14.dp),
@@ -4740,7 +4843,7 @@ fun CompactSearchField(
                 Icon(
                     imageVector = Icons.Default.Search,
                     contentDescription = "بحث",
-                    tint = Gold400,
+                    tint = Slate400,
                     modifier = Modifier.size(18.dp)
                 )
                 Box(
@@ -4750,7 +4853,7 @@ fun CompactSearchField(
                     if (value.isEmpty()) {
                         Text(
                             text = placeholder,
-                            fontSize = 12.sp,
+                            fontSize = 13.sp,
                             color = Slate400,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -4761,15 +4864,14 @@ fun CompactSearchField(
                 if (resultCount != null) {
                     Box(
                         modifier = Modifier
-                            .background(Gold500.copy(alpha = 0.18f), RoundedCornerShape(8.dp))
-                            .border(1.dp, Gold500.copy(alpha = 0.45f), RoundedCornerShape(8.dp))
-                            .padding(horizontal = 7.dp, vertical = 2.dp)
+                            .background(PrimaryAccentSoft, RoundedCornerShape(8.dp))
+                            .padding(horizontal = 8.dp, vertical = 3.dp)
                     ) {
                         Text(
                             text = "$resultCount نتيجة",
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Gold400
+                            color = PrimaryAccent
                         )
                     }
                 }
@@ -4786,7 +4888,7 @@ fun CompactSearchField(
                         Icon(
                             imageVector = Icons.Default.Clear,
                             contentDescription = "مسح البحث",
-                            tint = Slate300,
+                            tint = Slate400,
                             modifier = Modifier.size(14.dp)
                         )
                     }
@@ -4878,7 +4980,6 @@ private fun CompactHomeSubscriberSearchSection(
             testTag = "home_search_input"
         )
 
-        // أزرار الفلاتر بعرض مريح بدون حدود مفرغة
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -4886,24 +4987,24 @@ private fun CompactHomeSubscriberSearchSection(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            val pillInactiveFill = if (!isLightThemeMode) Color(0xFF1C202B) else Slate900
             // الكل
             val isAllSelected = paymentFilter == PaymentFilter.ALL
             Surface(
                 onClick = { onPaymentFilterChange(PaymentFilter.ALL) },
-                color = if (isAllSelected) Gold500 else pillInactiveFill,
+                color = if (isAllSelected) PrimaryAccent else Slate900,
                 shape = RoundedCornerShape(50),
+                border = BorderStroke(1.dp, if (isAllSelected) PrimaryAccent else BankingHairline),
                 modifier = Modifier.testTag("home_filter_all")
             ) {
                 Text(
                     text = "الكل ${subscribers.size}",
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
-                    color = if (isAllSelected) Slate950 else PrimaryTextColor,
+                    color = if (isAllSelected) Color.White else PrimaryTextColor,
                     style = TextStyle(fontFeatureSettings = "tnum"),
                     maxLines = 1,
                     softWrap = false,
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
                 )
             }
 
@@ -4911,49 +5012,41 @@ private fun CompactHomeSubscriberSearchSection(
             val isUnpaidSelected = paymentFilter == PaymentFilter.UNPAID
             Surface(
                 onClick = { onPaymentFilterChange(PaymentFilter.UNPAID) },
-                color = if (isUnpaidSelected) Rose500.copy(alpha = 0.28f) else Rose500.copy(alpha = 0.16f),
+                color = if (isUnpaidSelected) Rose600 else if (isLightThemeMode) Color(0xFFFFE4E6) else Rose950,
                 shape = RoundedCornerShape(50),
+                border = BorderStroke(1.dp, Rose500.copy(alpha = 0.25f)),
                 modifier = Modifier.testTag("home_filter_unpaid")
             ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(6.dp)
-                            .background(StatusDotRed, CircleShape)
-                    )
-                    Text(
-                        text = "المتأخرين $unpaidCount",
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Rose300,
-                        style = TextStyle(fontFeatureSettings = "tnum"),
-                        maxLines = 1,
-                        softWrap = false
-                    )
-                }
+                Text(
+                    text = "المتأخرين $unpaidCount",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = if (isUnpaidSelected) Color.White else Rose600,
+                    style = TextStyle(fontFeatureSettings = "tnum"),
+                    maxLines = 1,
+                    softWrap = false,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                )
             }
 
             // المسددين
             val isPaidSelected = paymentFilter == PaymentFilter.PAID
             Surface(
                 onClick = { onPaymentFilterChange(PaymentFilter.PAID) },
-                color = if (isPaidSelected) Emerald500.copy(alpha = 0.26f) else pillInactiveFill,
+                color = if (isPaidSelected) Emerald600 else Slate900,
                 shape = RoundedCornerShape(50),
+                border = BorderStroke(1.dp, if (isPaidSelected) Emerald600 else BankingHairline),
                 modifier = Modifier.testTag("home_filter_paid")
             ) {
                 Text(
-                    text = "المسددين ($paidCount)",
+                    text = "المسددين $paidCount",
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
-                    color = if (isPaidSelected) Emerald300 else Slate300,
+                    color = if (isPaidSelected) Color.White else PrimaryTextColor,
                     style = TextStyle(fontFeatureSettings = "tnum"),
                     maxLines = 1,
                     softWrap = false,
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
                 )
             }
 
@@ -4961,19 +5054,20 @@ private fun CompactHomeSubscriberSearchSection(
             val isNextMonthSelected = paymentFilter == PaymentFilter.PAID_NEXT_MONTH
             Surface(
                 onClick = { onPaymentFilterChange(PaymentFilter.PAID_NEXT_MONTH) },
-                color = if (isNextMonthSelected) Gold500.copy(alpha = 0.25f) else pillInactiveFill,
+                color = if (isNextMonthSelected) PrimaryAccent else Slate900,
                 shape = RoundedCornerShape(50),
+                border = BorderStroke(1.dp, if (isNextMonthSelected) PrimaryAccent else BankingHairline),
                 modifier = Modifier.testTag("home_filter_paid_next_month")
             ) {
                 Text(
                     text = "تم الدفع للشهر الجديد ($preRenewedCount)",
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
-                    color = if (isNextMonthSelected) Gold300 else Slate300,
+                    color = if (isNextMonthSelected) Color.White else PrimaryTextColor,
                     style = TextStyle(fontFeatureSettings = "tnum"),
                     maxLines = 1,
                     softWrap = false,
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
                 )
             }
 
@@ -4981,19 +5075,20 @@ private fun CompactHomeSubscriberSearchSection(
             val isTwoMonthsSelected = paymentFilter == PaymentFilter.OVERDUE_TWO_MONTHS
             Surface(
                 onClick = { onPaymentFilterChange(PaymentFilter.OVERDUE_TWO_MONTHS) },
-                color = if (isTwoMonthsSelected) Rose500.copy(alpha = 0.30f) else pillInactiveFill,
+                color = if (isTwoMonthsSelected) Rose600 else Slate900,
                 shape = RoundedCornerShape(50),
+                border = BorderStroke(1.dp, if (isTwoMonthsSelected) Rose600 else BankingHairline),
                 modifier = Modifier.testTag("home_filter_overdue_two_months")
             ) {
                 Text(
                     text = "متأخر شهرين ($twoMonthsOverdueCount)",
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Rose300,
+                    color = if (isTwoMonthsSelected) Color.White else Rose600,
                     style = TextStyle(fontFeatureSettings = "tnum"),
                     maxLines = 1,
                     softWrap = false,
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
                 )
             }
         }
@@ -5017,9 +5112,9 @@ private fun CompactHomeSubscriberSearchSection(
             ) {
                 if (sortedMatchingSubscribers.isEmpty()) {
                     Surface(
-                        color = DarkCardSurface,
+                        color = Slate900,
                         shape = RoundedCornerShape(16.dp),
-                        shadowElevation = 4.dp,
+                        border = BorderStroke(1.dp, BankingHairline),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
@@ -5158,7 +5253,7 @@ fun ExtraPackageModal(
                                 text = title,
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Black,
-                                color = Color.White
+                                color = PrimaryTextColor
                             )
                             Text(
                                 text = subtitle,
@@ -5291,7 +5386,7 @@ fun ExtraPackageModal(
                             "مثال: عند اختيار 10 GB بسعر $rate ج/GB ⟵ الإجمالي تلقائياً = ${10 * rate} ج.م",
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        color = PrimaryTextColor
                     )
                 }
 
@@ -5534,30 +5629,28 @@ fun WeGoldBottomNavigationBar(
     onOpenCashFlow: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Box(
+    Surface(
+        color = Slate900,
         modifier = modifier
             .fillMaxWidth()
-            .navigationBarsPadding()
-            .padding(horizontal = 14.dp, vertical = 8.dp)
             .testTag("we_gold_bottom_navigation_bar")
     ) {
-        Surface(
-            color = if (!isLightThemeMode) Color(0xFF18181B).copy(alpha = 0.96f) else Slate900.copy(alpha = 0.96f),
-            shape = RoundedCornerShape(24.dp),
-            shadowElevation = 14.dp,
-            modifier = Modifier.fillMaxWidth()
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
         ) {
+            HorizontalDivider(thickness = 1.dp, color = BankingHairline)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 7.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // In RTL layout: Rightmost tab is الميزانية or الرئيسية — let's keep the 4 tabs with exact testTags and full Metallic Gold Capsule on the active tab matching reference screenshot
                 BottomNavItem(
                     title = "الرئيسية",
-                    icon = if (selectedTab == 0) Icons.Filled.Home else Icons.Outlined.Home,
+                    icon = Icons.Outlined.Home,
                     isSelected = selectedTab == 0,
                     badgeText = null,
                     onClick = { onSelectTab(0) },
@@ -5567,9 +5660,9 @@ fun WeGoldBottomNavigationBar(
                 )
                 BottomNavItem(
                     title = "الخطوط",
-                    icon = if (selectedTab == 1) Icons.Filled.Router else Icons.Outlined.Router,
+                    icon = Icons.Outlined.Router,
                     isSelected = selectedTab == 1,
-                    badgeText = if (linesCount > 0) linesCount.toString() else null,
+                    badgeText = null,
                     onClick = { onSelectTab(1) },
                     modifier = Modifier
                         .weight(1f)
@@ -5577,7 +5670,7 @@ fun WeGoldBottomNavigationBar(
                 )
                 BottomNavItem(
                     title = "المتأخرين",
-                    icon = if (selectedTab == 2) Icons.Filled.Group else Icons.Outlined.Group,
+                    icon = Icons.Outlined.Group,
                     isSelected = selectedTab == 2,
                     badgeText = if (unpaidCount > 0) unpaidCount.toString() else null,
                     isAlertBadge = unpaidCount > 0,
@@ -5588,7 +5681,7 @@ fun WeGoldBottomNavigationBar(
                 )
                 BottomNavItem(
                     title = "الميزانية",
-                    icon = if (selectedTab == 3) Icons.Filled.AccountBalanceWallet else Icons.Outlined.AccountBalanceWallet,
+                    icon = Icons.Outlined.AccountBalanceWallet,
                     isSelected = selectedTab == 3,
                     badgeText = null,
                     onClick = {
@@ -5614,33 +5707,22 @@ private fun BottomNavItem(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val activeContentColor = GoldBadgeDarkText
+    val activeContentColor = PrimaryAccent
     val inactiveContentColor = Slate400
 
     Box(
         modifier = modifier
-            .heightIn(min = 54.dp)
-            .clip(RoundedCornerShape(18.dp))
-            .background(
-                if (isSelected) {
-                    Brush.horizontalGradient(
-                        colors = listOf(GoldMetallicLight, GoldMetallicDark)
-                    )
-                } else {
-                    Brush.horizontalGradient(
-                        colors = listOf(Color.Transparent, Color.Transparent)
-                    )
-                }
-            )
+            .heightIn(min = 52.dp)
+            .clip(RoundedCornerShape(14.dp))
             .clickable(onClick = onClick)
-            .padding(vertical = 6.dp, horizontal = 4.dp),
+            .padding(vertical = 4.dp, horizontal = 4.dp),
         contentAlignment = Alignment.Center
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(2.dp)
+            verticalArrangement = Arrangement.spacedBy(3.dp)
         ) {
-            Box(contentAlignment = Alignment.TopStart) {
+            Box(contentAlignment = Alignment.TopEnd) {
                 Box(
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 1.dp),
                     contentAlignment = Alignment.Center
@@ -5649,23 +5731,14 @@ private fun BottomNavItem(
                         imageVector = icon,
                         contentDescription = title,
                         tint = if (isSelected) activeContentColor else inactiveContentColor,
-                        modifier = Modifier.size(21.dp)
+                        modifier = Modifier.size(22.dp)
                     )
                 }
                 if (!badgeText.isNullOrBlank()) {
                     Box(
                         modifier = Modifier
                             .clip(CircleShape)
-                            .background(
-                                Brush.linearGradient(
-                                    colors = listOf(GoldMetallicLight, GoldMetallicDark)
-                                )
-                            )
-                            .border(
-                                1.dp,
-                                if (isSelected) GoldBadgeDarkText else Slate950,
-                                CircleShape
-                            )
+                            .background(if (isAlertBadge) Rose600 else PrimaryAccent)
                             .padding(horizontal = 5.dp, vertical = 1.dp),
                         contentAlignment = Alignment.Center
                     ) {
@@ -5673,7 +5746,7 @@ private fun BottomNavItem(
                             text = badgeText,
                             fontSize = 9.sp,
                             fontWeight = FontWeight.ExtraBold,
-                            color = GoldBadgeDarkText,
+                            color = Color.White,
                             style = TextStyle(fontFeatureSettings = "tnum"),
                             maxLines = 1,
                             softWrap = false
@@ -5683,8 +5756,8 @@ private fun BottomNavItem(
             }
             Text(
                 text = title,
-                fontSize = 12.sp,
-                fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Bold,
+                fontSize = 11.sp,
+                fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.SemiBold,
                 color = if (isSelected) activeContentColor else inactiveContentColor,
                 maxLines = 1,
                 softWrap = false,
@@ -5693,6 +5766,3 @@ private fun BottomNavItem(
         }
     }
 }
-
-
-

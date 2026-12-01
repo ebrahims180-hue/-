@@ -121,6 +121,8 @@ import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.outlined.Group
+import androidx.compose.material.icons.outlined.Router
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import com.example.R
@@ -171,6 +173,9 @@ import com.example.ui.theme.BankingCardHighlight
 import com.example.ui.theme.BankingHairline
 import com.example.ui.theme.DarkCardSurface
 import com.example.ui.theme.DarkElevatedControl
+import com.example.ui.theme.PrimaryAccent
+import com.example.ui.theme.PrimaryAccentDark
+import com.example.ui.theme.PrimaryAccentSoft
 import com.example.ui.theme.PrimaryTextColor
 import com.example.ui.theme.Slate300
 import com.example.ui.theme.Slate400
@@ -206,6 +211,8 @@ fun RenewalDayGroupsSection(
     onSelectDayFilter: (Int?) -> Unit,
     onAddExtraPackageToLine: (RouterLine) -> Unit = {},
     onRenewGroupCycle: (Int) -> Unit = {},
+    onOpenAddLine: () -> Unit = {},
+    showEmptyLineCard: Boolean = true,
     nowMillis: Long = System.currentTimeMillis(),
     modifier: Modifier = Modifier
 ) {
@@ -226,8 +233,7 @@ fun RenewalDayGroupsSection(
     val day16PaidCount = remember(day16Subs) { day16Subs.count { it.paid } }
     val day16Progress = if (day16Subs.isNotEmpty()) day16PaidCount.toFloat() / day16Subs.size.toFloat() else 0f
 
-    // Default active group in the segmented toggle: Day 16 (if it has lines, matching reference screenshot) or Day 1
-    val defaultGroupDay = if (day16Lines.isNotEmpty()) 16 else 1
+    val defaultGroupDay = if (day1Lines.isNotEmpty() || day16Lines.isEmpty()) 1 else 16
     val effectiveGroupDay = selectedDayFilter ?: defaultGroupDay
     val isDay16Active = effectiveGroupDay != 1
     val activeLines = if (isDay16Active) day16Lines else day1Lines
@@ -237,240 +243,231 @@ fun RenewalDayGroupsSection(
         modifier = modifier
             .fillMaxWidth()
             .testTag("renewal_day_groups_section"),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // 1. Segmented Pill Toggle (مُبدّل الجروبات الكبسولي المزدوج) بدون حدود مفرغة
+        // 1. Clean Fintech Segmented Toggle (جروب يوم 1 • X% | جروب يوم 16 • Y%)
         Surface(
-            color = if (!isLightThemeMode) Color(0xFF141417) else Slate900,
-            shape = RoundedCornerShape(50),
-            shadowElevation = 4.dp,
+            color = Slate800,
+            shape = RoundedCornerShape(14.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .height(48.dp)
+                .height(44.dp)
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(4.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                // Right segment in RTL: جروب يوم 16 • 13%
-                val day16Pct = (day16Progress * 100).roundToInt()
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxSize()
-                        .clip(RoundedCornerShape(50))
-                        .background(
-                            if (isDay16Active) {
-                                Brush.horizontalGradient(listOf(GoldMetallicLight, GoldMetallicDark))
-                            } else {
-                                Brush.horizontalGradient(listOf(Color.Transparent, Color.Transparent))
-                            }
-                        )
-                        .clickable {
-                            onSelectDayFilter(16)
-                            onSelectLineId("all")
-                        }
-                        .testTag("renewal_group_day_16"),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = "جروب يوم 16 • $day16Pct%",
-                        fontSize = 14.sp,
-                        fontWeight = if (isDay16Active) FontWeight.ExtraBold else FontWeight.Bold,
-                        color = if (isDay16Active) GoldBadgeDarkText else Slate400,
-                        style = TextStyle(fontFeatureSettings = "tnum"),
-                        maxLines = 1,
-                        softWrap = false
-                    )
-                }
-
-                // Left segment in RTL: جروب يوم 1 • 75%
                 val day1Pct = (day1Progress * 100).roundToInt()
-                Box(
+                Surface(
+                    onClick = {
+                        onSelectDayFilter(1)
+                        onSelectLineId("all")
+                    },
+                    color = if (!isDay16Active) Slate900 else Color.Transparent,
+                    shape = RoundedCornerShape(10.dp),
+                    shadowElevation = if (!isDay16Active) 2.dp else 0.dp,
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxSize()
-                        .clip(RoundedCornerShape(50))
-                        .background(
-                            if (!isDay16Active) {
-                                Brush.horizontalGradient(listOf(GoldMetallicLight, GoldMetallicDark))
-                            } else {
-                                Brush.horizontalGradient(listOf(Color.Transparent, Color.Transparent))
-                            }
-                        )
-                        .clickable {
-                            onSelectDayFilter(1)
-                            onSelectLineId("all")
-                        }
-                        .testTag("renewal_group_day_1"),
-                    contentAlignment = Alignment.Center
+                        .testTag("renewal_group_day_1")
                 ) {
-                    Text(
-                        text = "جروب يوم 1 • $day1Pct%",
-                        fontSize = 14.sp,
-                        fontWeight = if (!isDay16Active) FontWeight.ExtraBold else FontWeight.Bold,
-                        color = if (!isDay16Active) GoldBadgeDarkText else Slate400,
-                        style = TextStyle(fontFeatureSettings = "tnum"),
-                        maxLines = 1,
-                        softWrap = false
-                    )
-                }
-            }
-        }
-
-        // 2. Section Header: "الأرقام الأساسية • جروب يوم 16" on Right, "اسحب أفقياً (6)" + Renewal trigger on Left
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = "الأرقام الأساسية • جروب يوم $targetGroupDay",
-                fontSize = 16.sp,
-                fontWeight = FontWeight.ExtraBold,
-                color = PrimaryTextColor,
-                style = TextStyle(fontFeatureSettings = "tnum"),
-                maxLines = 1,
-                softWrap = false
-            )
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                if (selectedLineId != "all") {
-                    Surface(
-                        onClick = { onSelectLineId("all") },
-                        color = Rose500.copy(alpha = 0.16f),
-                        shape = RoundedCornerShape(50)
-                    ) {
+                    Box(contentAlignment = Alignment.Center) {
                         Text(
-                            text = "إغلاق الخط ✕",
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = Rose300,
+                            text = "جروب يوم 1 • $day1Pct%",
+                            fontSize = 13.sp,
+                            fontWeight = if (!isDay16Active) FontWeight.ExtraBold else FontWeight.SemiBold,
+                            color = if (!isDay16Active) PrimaryAccent else Slate400,
+                            style = TextStyle(fontFeatureSettings = "tnum"),
                             maxLines = 1,
-                            softWrap = false,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                            softWrap = false
                         )
                     }
                 }
 
+                val day16Pct = (day16Progress * 100).roundToInt()
                 Surface(
-                    onClick = { onRenewGroupCycle(targetGroupDay) },
-                    color = if (!isLightThemeMode) Color(0xFF141417) else Slate900,
-                    shape = RoundedCornerShape(50),
-                    modifier = Modifier.testTag("btn_renew_group_cycle_$targetGroupDay")
+                    onClick = {
+                        onSelectDayFilter(16)
+                        onSelectLineId("all")
+                    },
+                    color = if (isDay16Active) Slate900 else Color.Transparent,
+                    shape = RoundedCornerShape(10.dp),
+                    shadowElevation = if (isDay16Active) 2.dp else 0.dp,
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxSize()
+                        .testTag("renewal_group_day_16")
                 ) {
-                    Text(
-                        text = "اسحب أفقياً (${activeLines.size})",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Slate300,
-                        style = TextStyle(fontFeatureSettings = "tnum"),
-                        maxLines = 1,
-                        softWrap = false,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
-                    )
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            text = "جروب يوم 16 • $day16Pct%",
+                            fontSize = 13.sp,
+                            fontWeight = if (isDay16Active) FontWeight.ExtraBold else FontWeight.SemiBold,
+                            color = if (isDay16Active) PrimaryAccent else Slate400,
+                            style = TextStyle(fontFeatureSettings = "tnum"),
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                    }
                 }
             }
         }
 
-        // 3. Symmetrical 3-Column Grid of Router Lines (شبكة الخطوط الأساسية 3 أعمدة متماثلة تماماً)
-        var showOtherLinesWhenSelected by remember { mutableStateOf(true) }
-
-        if (activeLines.isEmpty()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(Slate900, RoundedCornerShape(18.dp))
-                    .border(1.dp, BankingHairline, RoundedCornerShape(18.dp))
-                    .padding(18.dp),
-                contentAlignment = Alignment.Center
+        if (activeLines.isNotEmpty() || showEmptyLineCard) {
+            // 2. Section Header
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "لا توجد خطوط مسجلة في جروب يوم $targetGroupDay حالياً. اضغط «إضافة خط» من الأعلى لإضافة أول خط.",
-                    fontSize = 12.sp,
+                    text = "الأرقام الأساسية • جروب يوم $targetGroupDay",
+                    fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Slate400
+                    color = PrimaryTextColor,
+                    style = TextStyle(fontFeatureSettings = "tnum"),
+                    maxLines = 1,
+                    softWrap = false
                 )
-            }
-        } else {
-            val isLineSelected = selectedLineId != "all"
-            val displayedLines = if (isLineSelected && !showOtherLinesWhenSelected) {
-                activeLines.filter { it.id == selectedLineId }
-            } else {
-                activeLines
-            }
 
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("renewal_group_lines_horizontal_scroll"),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                val rows = displayedLines.chunked(3)
-                rows.forEachIndexed { rowIndex, rowLines ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        rowLines.forEachIndexed { colIndex, line ->
-                            val globalIndex = rowIndex * 3 + colIndex
-                            val isHighlighted = selectedLineId == line.id || (selectedLineId == "all" && globalIndex == 0)
-                            MainLineCard(
-                                line = line,
-                                subscribers = subscribers,
-                                isSelected = selectedLineId == line.id,
-                                isFeaturedGlow = isHighlighted,
-                                iconVariantIndex = globalIndex,
-                                onSelectLineId = {
-                                    if (selectedLineId == it) {
-                                        onSelectLineId("all")
-                                    } else {
-                                        onSelectLineId(it)
-                                    }
-                                },
-                                onAddExtraPackageToLine = onAddExtraPackageToLine,
-                                nowMillis = nowMillis,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(158.dp)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    if (selectedLineId != "all") {
+                        Surface(
+                            onClick = { onSelectLineId("all") },
+                            color = Rose950,
+                            shape = RoundedCornerShape(50),
+                            border = BorderStroke(1.dp, Rose500.copy(alpha = 0.35f))
+                        ) {
+                            Text(
+                                text = "إغلاق الخط ✕",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Rose600,
+                                maxLines = 1,
+                                softWrap = false,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                             )
                         }
-                        // Pad incomplete row with empty weighted spacers so every card stays exact 1/3 width
-                        repeat((3 - rowLines.size).coerceAtLeast(0)) {
-                            Spacer(modifier = Modifier.weight(1f))
+                    }
+
+                    Surface(
+                        onClick = { onRenewGroupCycle(targetGroupDay) },
+                        color = Slate900,
+                        shape = RoundedCornerShape(50),
+                        border = BorderStroke(1.dp, BankingHairline),
+                        modifier = Modifier.testTag("btn_renew_group_cycle_$targetGroupDay")
+                    ) {
+                        Text(
+                            text = "اسحب أفقيًا (${activeLines.size})",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Slate400,
+                            style = TextStyle(fontFeatureSettings = "tnum"),
+                            maxLines = 1,
+                            softWrap = false,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
+                        )
+                    }
+                }
+            }
+
+            if (activeLines.isEmpty()) {
+                Surface(
+                    color = Slate900,
+                    shape = RoundedCornerShape(20.dp),
+                    border = BorderStroke(1.dp, BankingHairline),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp, vertical = 28.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(56.dp)
+                                .background(PrimaryAccentSoft, RoundedCornerShape(16.dp)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Router,
+                                contentDescription = null,
+                                tint = PrimaryAccent,
+                                modifier = Modifier.size(28.dp)
+                            )
+                        }
+                        Text(
+                            text = "لا توجد خطوط في جروب يوم $targetGroupDay",
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = PrimaryTextColor
+                        )
+                        Text(
+                            text = "اضغط «خط جديد» لإضافة أول خط.",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Normal,
+                            color = Slate400
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Button(
+                            onClick = onOpenAddLine,
+                            colors = ButtonDefaults.buttonColors(containerColor = PrimaryAccent),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Add,
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = "إضافة خط",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White
+                            )
                         }
                     }
                 }
-
-                if (isLineSelected && activeLines.size > 1) {
-                    Surface(
-                        onClick = { showOtherLinesWhenSelected = !showOtherLinesWhenSelected },
-                        color = Slate900,
-                        shape = RoundedCornerShape(12.dp),
-                        border = BorderStroke(1.dp, Gold500.copy(alpha = 0.45f)),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("btn_toggle_expand_other_lines")
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                            horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = if (showOtherLinesWhenSelected) "▲ إبقاء الخط المختار فقط وإخفاء الباقي" else "⊞ إظهار جميع الخطوط في الشبكة (${activeLines.size})",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = Gold400
-                            )
-                        }
+            } else {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
+                        .testTag("renewal_group_lines_horizontal_scroll"),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    activeLines.forEachIndexed { index, line ->
+                        val isHighlighted = selectedLineId == line.id
+                        MainLineCard(
+                            line = line,
+                            subscribers = subscribers,
+                            isSelected = isHighlighted,
+                            isFeaturedGlow = isHighlighted,
+                            iconVariantIndex = index,
+                            onSelectLineId = {
+                                if (selectedLineId == it) {
+                                    onSelectLineId("all")
+                                } else {
+                                    onSelectLineId(it)
+                                }
+                            },
+                            onAddExtraPackageToLine = onAddExtraPackageToLine,
+                            nowMillis = nowMillis,
+                            modifier = Modifier
+                                .width(136.dp)
+                                .height(150.dp)
+                        )
                     }
                 }
             }
@@ -478,14 +475,6 @@ fun RenewalDayGroupsSection(
     }
 }
 
-/**
- * بطاقة الخط الأساسي بتصميم Apple Wallet & Revolut Ultra-Crisp داخل شبكة 3 أعمدة متماثلة:
- * - خلفية داكنة (#121724) بإطار ذهبي واضح (يزداد توهجاً للبطاقة النشطة)
- * - زر + صغير في الزاوية لإضافة باقة إضافية مباشرة
- * - أيقونة ذهبية حادة (ميدالية 5G / راوتر بهوائيين / برج إشارة / شريحة ذكية)
- * - اسم الخط باللون الأبيض الناصع (#FFFFFF)
- * - كبسولة الجيجابايت السفلية بتدرج ذهبي معدني (#F6DC93 -> #D9A543) ونص داكن عريض (#0A0E17)
- */
 @Composable
 private fun MainLineCard(
     line: RouterLine,
@@ -498,7 +487,6 @@ private fun MainLineCard(
     nowMillis: Long = System.currentTimeMillis(),
     modifier: Modifier = Modifier
 ) {
-    // حساب مجموع الجيجات المستهلكة للمشتركين على هذا الخط تلقائياً مقابل أساسي الخط
     val usedGb = remember(subscribers, line.id) {
         subscribers
             .asSequence()
@@ -512,176 +500,91 @@ private fun MainLineCard(
         if (totalGb > 0) usedGb.toFloat() / totalGb.toFloat() else 0f
     }
     val isCriticalQuota = usageRatio > 0.90f
-    val pulseTransition = rememberInfiniteTransition(label = "gb_critical_pulse_${line.id}")
-    val criticalPulseScale by pulseTransition.animateFloat(
-        initialValue = 1.0f,
-        targetValue = 1.05f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1000, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "gb_pulse_scale_${line.id}"
-    )
-    val criticalPulseAlpha by pulseTransition.animateFloat(
-        initialValue = 0.86f,
-        targetValue = 1.0f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1000, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "gb_pulse_alpha_${line.id}"
-    )
 
-    Box(
-        modifier = modifier.testTag("group_day_line_card_${line.id}"),
-        contentAlignment = Alignment.TopCenter
+    Surface(
+        onClick = { onSelectLineId(if (isSelected) "all" else line.id) },
+        color = Slate900,
+        shape = RoundedCornerShape(18.dp),
+        border = BorderStroke(
+            width = if (isSelected) 2.dp else 1.dp,
+            color = if (isSelected) PrimaryAccent else BankingHairline
+        ),
+        shadowElevation = if (isSelected) 4.dp else 0.dp,
+        modifier = modifier.testTag("group_day_line_card_${line.id}")
     ) {
-        // Card body — Matte #18181B filled card with soft shadow, zero hollow borders
-        val cardFill = if (!isLightThemeMode) Color(0xFF18181B) else Slate900
-        Surface(
-            onClick = { onSelectLineId(if (isSelected) "all" else line.id) },
-            color = cardFill,
-            shape = RoundedCornerShape(20.dp),
-            shadowElevation = if (isFeaturedGlow) 10.dp else 4.dp,
+        Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .height(146.dp)
+                .fillMaxSize()
+                .padding(10.dp)
         ) {
-            Box(
+            Surface(
+                onClick = { onAddExtraPackageToLine(line) },
+                color = Slate800,
+                shape = CircleShape,
                 modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        if (isFeaturedGlow) {
-                            Brush.radialGradient(
-                                colors = listOf(
-                                    Gold500.copy(alpha = 0.16f),
-                                    cardFill
-                                ),
-                                radius = 220f
-                            )
-                        } else {
-                            Brush.verticalGradient(listOf(cardFill, cardFill))
-                        }
-                    )
-                    .padding(horizontal = 8.dp, vertical = 8.dp)
+                    .size(24.dp)
+                    .align(Alignment.TopEnd)
+                    .testTag("btn_line_chip_extra_pkg_${line.id}")
             ) {
-                // Top-left (End in RTL) small filled '+' button for Extra Package
-                Surface(
-                    onClick = { onAddExtraPackageToLine(line) },
-                    color = if (!isLightThemeMode) Color(0xFF141417) else Slate800,
-                    shape = CircleShape,
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Default.Add,
+                        contentDescription = "إضافة باقة إضافية للخط",
+                        tint = PrimaryAccent,
+                        modifier = Modifier.size(14.dp)
+                    )
+                }
+            }
+
+            Column(
+                modifier = Modifier.fillMaxSize(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.SpaceBetween
+            ) {
+                Spacer(modifier = Modifier.height(6.dp))
+
+                Box(
                     modifier = Modifier
-                        .size(22.dp)
-                        .align(Alignment.TopEnd)
-                        .testTag("btn_line_chip_extra_pkg_${line.id}")
+                        .size(44.dp)
+                        .background(PrimaryAccentSoft, RoundedCornerShape(13.dp)),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Default.Add,
-                            contentDescription = "إضافة باقة إضافية للخط",
-                            tint = Gold300,
-                            modifier = Modifier.size(13.dp)
+                    Icon(
+                        imageVector = Icons.Outlined.Router,
+                        contentDescription = line.name,
+                        tint = PrimaryAccent,
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
+
+                Text(
+                    text = line.name,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = PrimaryTextColor,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis
+                )
+
+                Surface(
+                    color = if (isCriticalQuota) Rose600 else PrimaryAccent,
+                    shape = RoundedCornerShape(50),
+                    modifier = Modifier.testTag("badge_line_gb_ratio_${line.id}")
+                ) {
+                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                        Text(
+                            text = "$usedGb / $totalGb GB",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White,
+                            style = TextStyle(fontFeatureSettings = "tnum"),
+                            maxLines = 1,
+                            softWrap = false,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                         )
                     }
                 }
-
-                // Center Icon + Crisp White Line Name + Live "used / total GB" indicator
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(top = 4.dp, bottom = 14.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    RouterLineVectorEmblem(
-                        variantIndex = iconVariantIndex,
-                        isHighlighted = isFeaturedGlow,
-                        modifier = Modifier.size(44.dp)
-                    )
-
-                    Spacer(modifier = Modifier.height(7.dp))
-
-                    Text(
-                        text = line.name,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = PrimaryTextColor,
-                        style = TextStyle(fontFeatureSettings = "tnum"),
-                        maxLines = 1,
-                        softWrap = false,
-                        overflow = TextOverflow.Ellipsis
-                    )
-
-                    Spacer(modifier = Modifier.height(3.dp))
-
-                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center
-                        ) {
-                            Text(
-                                text = "$usedGb",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = if (isCriticalQuota) Rose400 else Gold400,
-                                style = TextStyle(fontFeatureSettings = "tnum"),
-                                maxLines = 1,
-                                softWrap = false
-                            )
-                            Text(
-                                text = " / $totalGb GB",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = Slate400,
-                                style = TextStyle(fontFeatureSettings = "tnum"),
-                                maxLines = 1,
-                                softWrap = false
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
-        // Bottom Overlapping Quota Capsule ("used / total") — turns pulsing Red when > 90%
-        Box(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .then(
-                    if (isCriticalQuota) {
-                        Modifier.graphicsLayer {
-                            scaleX = criticalPulseScale
-                            scaleY = criticalPulseScale
-                            alpha = criticalPulseAlpha
-                        }
-                    } else {
-                        Modifier
-                    }
-                )
-                .clip(RoundedCornerShape(50))
-                .background(
-                    Brush.horizontalGradient(
-                        colors = if (isCriticalQuota) {
-                            listOf(Color(0xFFFB7185), Color(0xFFE11D48))
-                        } else {
-                            listOf(GoldMetallicLight, GoldMetallicDark)
-                        }
-                    )
-                )
-                .padding(horizontal = 12.dp, vertical = 3.dp)
-                .testTag("badge_line_gb_ratio_${line.id}"),
-            contentAlignment = Alignment.Center
-        ) {
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                Text(
-                    text = "$usedGb / $totalGb",
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = if (isCriticalQuota) Color.White else GoldBadgeDarkText,
-                    style = TextStyle(fontFeatureSettings = "tnum"),
-                    maxLines = 1,
-                    softWrap = false
-                )
             }
         }
     }
@@ -970,7 +873,7 @@ fun PackageGroupsChartsSection(
                         text = "إحصائيات ورسوم مجموعات الباقات (الجيجات والمال)",
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Black,
-                        color = Color.White
+                        color = PrimaryTextColor
                     )
                     Text(
                         text = "توزيع المال والجيجات + فلترة سريعة للمتأخرين والمسددين داخل كل مجموعة",
@@ -1123,7 +1026,7 @@ fun PackageGroupDualChartsCard(
                     text = group.name,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Black,
-                    color = Color.White
+                    color = PrimaryTextColor
                 )
                 Box(
                     modifier = Modifier
@@ -1193,7 +1096,7 @@ fun PackageGroupDualChartsCard(
                             text = "المتأخرين (${unpaidSubscribers.size})",
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Black,
-                            color = if (isUnpaidActive) Color.White else Rose300,
+                            color = if (isUnpaidActive) PrimaryTextColor else Rose300,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -1234,7 +1137,7 @@ fun PackageGroupDualChartsCard(
                             text = "المسددين (${paidSubscribers.size})",
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Black,
-                            color = if (isPaidActive) Color.White else Emerald300,
+                            color = if (isPaidActive) PrimaryTextColor else Emerald300,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -1268,7 +1171,7 @@ fun PackageGroupDualChartsCard(
                             text = "الكل (${groupSubscribers.size})",
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Black,
-                            color = if (isAllActive) Color.White else Slate300,
+                            color = if (isAllActive) PrimaryTextColor else Slate300,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -1355,9 +1258,9 @@ fun PackageGroupDualChartsCard(
                             val normalizedLbl = sub.labelColor.substringBefore("|").lowercase()
                             val labelColor = Color(labelOption.hexColor)
                             val rowBg = when (normalizedLbl) {
-                                "vip" -> Color(0xFF2B210B)
-                                "urgent" -> Color(0xFF2F121D)
-                                else -> DarkCardSurface
+                                "vip" -> if (isLightThemeMode) Gold950 else Color(0xFF2B210B)
+                                "urgent" -> if (isLightThemeMode) Rose950 else Color(0xFF2F121D)
+                                else -> Slate900
                             }
                             val rowBorderColor = when (normalizedLbl) {
                                 "vip" -> Gold400.copy(alpha = 0.70f)
@@ -1708,7 +1611,7 @@ fun PackageGroupDualChartsCard(
                         dotColor = Slate400,
                         label = "إجمالي المجموعة:",
                         value = "${groupLines.sumOf { it.quota }} GB",
-                        valueColor = Color.White
+                        valueColor = PrimaryTextColor
                     )
                     ChartStatRow(
                         dotColor = groupColor,
@@ -1814,271 +1717,168 @@ fun HomeAllPackagesUnpaidSection(
             .testTag("home_all_packages_unpaid_section"),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // 1. Top Header Bar matching Screenshot 1 (Logo + المتأخرين (X) + Email on Right, 3 Circular Gold Buttons + Date on Left)
+        // 1. Clean Open Top Header ("المتأخرين (X)" + Phone/Email on Right, Undo square on Left)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 4.dp),
+                .padding(top = 2.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Right Side (in RTL): Logo + Title + Email
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.weight(1f)
-            ) {
-                Surface(
-                    shape = CircleShape,
-                    color = Slate900,
-                    border = BorderStroke(1.5.dp, Gold400),
-                    modifier = Modifier.size(46.dp)
-                ) {
-                    Image(
-                        painter = painterResource(id = R.drawable.img_we_gold_logo),
-                        contentDescription = "We Gold",
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize()
-                    )
-                }
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        text = "المتأخرين (${allUnpaid.size})",
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = PrimaryTextColor,
-                        style = TextStyle(fontFeatureSettings = "tnum"),
-                        maxLines = 1,
-                        softWrap = false
-                    )
-                    Text(
-                        text = userEmailOrPhone.ifBlank { "ebrahims180@gmail.com" },
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = Slate400,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-
-            // Left Side (in RTL): 3 Squircle Gold Icon Buttons (#141417) + Arabic Date below
             Column(
-                horizontalAlignment = Alignment.End,
-                verticalArrangement = Arrangement.spacedBy(5.dp)
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
-                val topSquircleBg = if (!isLightThemeMode) Color(0xFF141417) else Slate900
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    // Theme Toggle Button
-                    Surface(
-                        onClick = { toggleLightDarkThemeMode(context) },
-                        shape = RoundedCornerShape(12.dp),
-                        color = topSquircleBg,
-                        shadowElevation = 4.dp,
-                        modifier = Modifier.size(36.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = if (isLightThemeMode) Icons.Default.DarkMode else Icons.Default.LightMode,
-                                contentDescription = "تبديل الثيم",
-                                tint = Gold400,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                    }
-
-                    // Undo Button
-                    Surface(
-                        onClick = onUndo,
-                        shape = RoundedCornerShape(12.dp),
-                        color = topSquircleBg,
-                        shadowElevation = 4.dp,
-                        modifier = Modifier.size(36.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.Undo,
-                                contentDescription = "تراجع",
-                                tint = if (canUndo) Gold300 else Gold400.copy(alpha = 0.45f),
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                    }
-
-                    // Settings Button
-                    Surface(
-                        onClick = onOpenSettings,
-                        shape = RoundedCornerShape(12.dp),
-                        color = topSquircleBg,
-                        shadowElevation = 4.dp,
-                        modifier = Modifier.size(36.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Default.Settings,
-                                contentDescription = "الإعدادات",
-                                tint = Gold400,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                    }
-                }
                 Text(
-                    text = liveArabicDate,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = Slate400,
+                    text = "المتأخرين (${allUnpaid.size})",
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = PrimaryTextColor,
+                    style = TextStyle(fontFeatureSettings = "tnum"),
                     maxLines = 1,
                     softWrap = false
                 )
+                Text(
+                    text = userEmailOrPhone.ifBlank { settings.cashNumber.ifBlank { "ebrahims180@gmail.com" } },
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = Slate400,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            Surface(
+                onClick = onUndo,
+                shape = RoundedCornerShape(12.dp),
+                color = Slate900,
+                border = BorderStroke(1.dp, BankingHairline),
+                modifier = Modifier
+                    .size(42.dp)
+                    .testTag("btn_undo_action")
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.Undo,
+                        contentDescription = "تراجع",
+                        tint = if (canUndo) PrimaryTextColor else Slate400,
+                        modifier = Modifier.size(19.dp)
+                    )
+                }
             }
         }
 
-        // 2. Hero Summary Card (إجمالي المتأخرات) — Solid matte #18181B with soft elevation, no hollow borders
+        // 2. Clean Summary Card (إجمالي المتأخرات)
         Surface(
-            color = if (!isLightThemeMode) Color(0xFF18181B) else Slate900,
+            color = Slate900,
             shape = RoundedCornerShape(20.dp),
-            shadowElevation = 6.dp,
+            border = BorderStroke(1.dp, BankingHairline),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 18.dp, vertical = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(
-                            text = "إجمالي المتأخرات",
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = PrimaryTextColor
-                        )
-                        if (allUnpaid.isNotEmpty()) {
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                verticalAlignment = Alignment.CenterVertically
+                    Text(
+                        text = "إجمالي المتأخرات",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Slate400
+                    )
+                    if (allUnpaid.isNotEmpty()) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Surface(
+                                onClick = onCopyUnpaidList,
+                                color = Slate800,
+                                shape = RoundedCornerShape(50),
+                                border = BorderStroke(1.dp, BankingHairline),
+                                modifier = Modifier.testTag("home_unpaid_copy_btn")
                             ) {
-                                Surface(
-                                    onClick = onCopyUnpaidList,
-                                    color = if (!isLightThemeMode) Color(0xFF141417) else Slate950,
-                                    shape = RoundedCornerShape(10.dp),
-                                    modifier = Modifier.testTag("home_unpaid_copy_btn")
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                                 ) {
-                                    Row(
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Default.ContentCopy,
-                                            contentDescription = "نسخ كشف المتأخرين",
-                                            tint = Gold300,
-                                            modifier = Modifier.size(12.dp)
-                                        )
-                                        Text(
-                                            text = "نسخ الكشف",
-                                            fontSize = 9.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = Gold300
-                                        )
-                                    }
+                                    Icon(
+                                        imageVector = Icons.Default.ContentCopy,
+                                        contentDescription = "نسخ كشف المتأخرين",
+                                        tint = PrimaryAccent,
+                                        modifier = Modifier.size(12.dp)
+                                    )
+                                    Text(
+                                        text = "نسخ الكشف",
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = PrimaryAccent
+                                    )
                                 }
+                            }
 
-                                Surface(
-                                    onClick = onOpenUnpaidBroadcast,
-                                    color = Rose500.copy(alpha = 0.16f),
-                                    shape = RoundedCornerShape(10.dp),
-                                    modifier = Modifier.testTag("home_unpaid_broadcast_btn")
+                            Surface(
+                                onClick = onOpenUnpaidBroadcast,
+                                color = Rose950,
+                                shape = RoundedCornerShape(50),
+                                border = BorderStroke(1.dp, Rose500.copy(alpha = 0.25f)),
+                                modifier = Modifier.testTag("home_unpaid_broadcast_btn")
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                                 ) {
-                                    Row(
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Default.Send,
-                                            contentDescription = "مطالبة المتأخرين",
-                                            tint = Rose300,
-                                            modifier = Modifier.size(12.dp)
-                                        )
-                                        Text(
-                                            text = "مطالبة الكل",
-                                            fontSize = 9.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = Rose300
-                                        )
-                                    }
+                                    Icon(
+                                        imageVector = Icons.Default.Send,
+                                        contentDescription = "مطالبة المتأخرين",
+                                        tint = Rose600,
+                                        modifier = Modifier.size(12.dp)
+                                    )
+                                    Text(
+                                        text = "مطالبة الكل",
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Rose600
+                                    )
                                 }
                             }
                         }
                     }
-
-                    Text(
-                        text = "${fmtNum(totalUnpaidAmount)} ج.م",
-                        fontSize = 26.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = Gold400,
-                        style = TextStyle(fontFeatureSettings = "tnum"),
-                        maxLines = 1,
-                        softWrap = false
-                    )
                 }
 
-                // Decorative Smooth Red-to-Gold Wave Sparkline matching Screenshot 1
-                Canvas(
+                Text(
+                    text = "${fmtNum(totalUnpaidAmount)} ج.م",
+                    fontSize = 28.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = Rose600,
+                    style = TextStyle(fontFeatureSettings = "tnum"),
+                    maxLines = 1,
+                    softWrap = false
+                )
+
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(22.dp)
-                ) {
-                    val w = size.width
-                    val h = size.height
-                    val baseY = h * 0.78f
-                    val wavePath = Path().apply {
-                        moveTo(0f, baseY)
-                        lineTo(w * 0.52f, baseY)
-                        cubicTo(
-                            w * 0.58f, baseY,
-                            w * 0.60f, h * 0.22f,
-                            w * 0.65f, h * 0.28f
+                        .height(6.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(
+                            if (allUnpaid.isNotEmpty()) Rose600.copy(alpha = 0.22f)
+                            else if (isLightThemeMode) Color(0xFFFEE2E2)
+                            else Rose500.copy(alpha = 0.16f)
                         )
-                        cubicTo(
-                            w * 0.70f, h * 0.35f,
-                            w * 0.73f, h * 0.68f,
-                            w * 0.78f, h * 0.45f
-                        )
-                        cubicTo(
-                            w * 0.82f, h * 0.12f,
-                            w * 0.86f, h * 0.12f,
-                            w * 0.91f, baseY
-                        )
-                        lineTo(w, baseY)
-                    }
-                    drawPath(
-                        path = wavePath,
-                        brush = Brush.horizontalGradient(
-                            listOf(
-                                Rose500.copy(alpha = 0.85f),
-                                Rose400,
-                                Gold400,
-                                Gold300
-                            )
-                        ),
-                        style = Stroke(width = 2.8.dp.toPx(), cap = StrokeCap.Round)
-                    )
-                }
+                )
             }
         }
 
-        // 3. Quick Group Filter Pills ("الكل", "جروب يوم 1", "جروب يوم 16", "متأخر شهرين", "مرحّل إضافية فقط", "مرحّل إضافية + أساسية")
+        // 3. Clean Filter Pills Row
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -2088,101 +1888,36 @@ fun HomeAllPackagesUnpaidSection(
         ) {
             data class UnpaidFilterPill(
                 val key: String,
-                val label: String,
-                val activeBg: Color,
-                val activeBorder: Color,
-                val activeText: Color,
-                val inactiveBg: Color,
-                val inactiveBorder: Color,
-                val inactiveText: Color
+                val label: String
             )
 
             val filterPills = listOf(
-                UnpaidFilterPill(
-                    key = "all",
-                    label = "الكل (${allUnpaid.size})",
-                    activeBg = Gold500.copy(alpha = 0.28f),
-                    activeBorder = Gold400,
-                    activeText = Gold300,
-                    inactiveBg = Slate900,
-                    inactiveBorder = Gold500.copy(alpha = 0.3f),
-                    inactiveText = Slate300
-                ),
-                UnpaidFilterPill(
-                    key = "day_1",
-                    label = "جروب يوم 1 ($day1UnpaidCount)",
-                    activeBg = Gold500.copy(alpha = 0.25f),
-                    activeBorder = Gold400,
-                    activeText = Gold300,
-                    inactiveBg = Slate900,
-                    inactiveBorder = Gold500.copy(alpha = 0.25f),
-                    inactiveText = Gold300.copy(alpha = 0.85f)
-                ),
-                UnpaidFilterPill(
-                    key = "day_16",
-                    label = "جروب يوم 16 ($day16UnpaidCount)",
-                    activeBg = Rose500.copy(alpha = 0.24f),
-                    activeBorder = Rose400,
-                    activeText = Rose300,
-                    inactiveBg = Rose950.copy(alpha = 0.45f),
-                    inactiveBorder = Rose500.copy(alpha = 0.35f),
-                    inactiveText = Rose300
-                ),
-                UnpaidFilterPill(
-                    key = "two_months",
-                    label = "متأخر شهرين ($twoMonthsUnpaidCount)",
-                    activeBg = Rose600.copy(alpha = 0.3f),
-                    activeBorder = Rose400,
-                    activeText = Color.White,
-                    inactiveBg = Slate900,
-                    inactiveBorder = Rose500.copy(alpha = 0.3f),
-                    inactiveText = Rose300
-                ),
-                UnpaidFilterPill(
-                    key = "rolled_extra_only",
-                    label = "مرحّل: إضافية فقط ($rolledExtraOnlyCount)",
-                    activeBg = Amber500.copy(alpha = 0.26f),
-                    activeBorder = Amber400,
-                    activeText = Amber300,
-                    inactiveBg = Slate900,
-                    inactiveBorder = Amber500.copy(alpha = 0.32f),
-                    inactiveText = Amber300
-                ),
-                UnpaidFilterPill(
-                    key = "rolled_basic_and_extra",
-                    label = "مرحّل: إضافية + أساسية ($rolledBasicAndExtraCount)",
-                    activeBg = Cyan500.copy(alpha = 0.24f),
-                    activeBorder = Cyan400,
-                    activeText = Cyan300,
-                    inactiveBg = Slate900,
-                    inactiveBorder = Cyan500.copy(alpha = 0.32f),
-                    inactiveText = Cyan300
-                ),
-                UnpaidFilterPill(
-                    key = "one_month",
-                    label = "هذا الشهر ($oneMonthUnpaidCount)",
-                    activeBg = Amber500.copy(alpha = 0.25f),
-                    activeBorder = Amber400,
-                    activeText = Amber300,
-                    inactiveBg = Slate900,
-                    inactiveBorder = Slate800,
-                    inactiveText = Slate300
-                )
+                UnpaidFilterPill("all", "الكل (${allUnpaid.size})"),
+                UnpaidFilterPill("day_1", "جروب يوم 1 ($day1UnpaidCount)"),
+                UnpaidFilterPill("day_16", "جروب يوم 16 ($day16UnpaidCount)"),
+                UnpaidFilterPill("two_months", "متأخر شهرين ($twoMonthsUnpaidCount)"),
+                UnpaidFilterPill("rolled_extra_only", "مرحّل: إضافية فقط ($rolledExtraOnlyCount)"),
+                UnpaidFilterPill("rolled_basic_and_extra", "مرحّل: إضافية + أساسية ($rolledBasicAndExtraCount)"),
+                UnpaidFilterPill("one_month", "هذا الشهر ($oneMonthUnpaidCount)")
             )
 
             filterPills.forEach { pill ->
                 val isSelected = selectedDelayScope == pill.key
                 Surface(
                     onClick = { selectedDelayScope = pill.key },
-                    color = if (isSelected) pill.activeBg else if (!isLightThemeMode) Color(0xFF1C202B) else pill.inactiveBg,
+                    color = if (isSelected) PrimaryAccent else Slate900,
                     shape = RoundedCornerShape(50),
+                    border = BorderStroke(
+                        width = 1.dp,
+                        color = if (isSelected) PrimaryAccent else BankingHairline
+                    ),
                     modifier = Modifier.testTag("unpaid_tab_scope_${pill.key}")
                 ) {
                     Text(
                         text = pill.label,
                         fontSize = 12.sp,
-                        fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Bold,
-                        color = if (isSelected) pill.activeText else pill.inactiveText,
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
+                        color = if (isSelected) Color.White else Slate300,
                         style = TextStyle(fontFeatureSettings = "tnum"),
                         maxLines = 1,
                         softWrap = false,
@@ -2199,25 +1934,45 @@ fun HomeAllPackagesUnpaidSection(
             onToggleDirection = onToggleSortDirection
         )
 
-        // 4. Overdue Subscribers Cards List
+        // 4. Overdue Subscribers Cards List or Clean Empty State
         if (filteredUnpaid.isEmpty()) {
             Surface(
-                color = DarkCardSurface,
-                shape = RoundedCornerShape(16.dp),
-                shadowElevation = 4.dp,
+                color = Slate900,
+                shape = RoundedCornerShape(20.dp),
+                border = BorderStroke(1.dp, BankingHairline),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Box(
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(20.dp),
-                    contentAlignment = Alignment.Center
+                        .padding(horizontal = 20.dp, vertical = 28.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
+                    Box(
+                        modifier = Modifier
+                            .size(56.dp)
+                            .background(Emerald950, RoundedCornerShape(16.dp)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Group,
+                            contentDescription = null,
+                            tint = Emerald600,
+                            modifier = Modifier.size(28.dp)
+                        )
+                    }
                     Text(
-                        text = "🎉 لا يوجد أي مشترك متأخر في السداد ضمن هذا الفلتر حالياً!",
+                        text = "مفيش مشترك متأخر",
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = PrimaryTextColor
+                    )
+                    Text(
+                        text = "كل المشتركين مسددين ضمن الفلتر ده حاليًا.",
                         fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Emerald300
+                        fontWeight = FontWeight.Normal,
+                        color = Slate400
                     )
                 }
             }
@@ -2238,21 +1993,20 @@ fun HomeAllPackagesUnpaidSection(
                     val isVip = normalizedLabel == "vip"
                     val isUrgent = normalizedLabel == "urgent"
                     val unpaidCardBg = when {
-                        isVip -> Color(0xFF2B210B)
-                        isUrgent -> Color(0xFF2F121D)
-                        else -> DarkCardSurface
+                        isVip -> if (isLightThemeMode) Gold950 else Color(0xFF2B210B)
+                        isUrgent -> if (isLightThemeMode) Rose950 else Color(0xFF2F121D)
+                        else -> Slate900
                     }
                     val unpaidCardBorder = when {
                         isVip -> BorderStroke(1.3.dp, Gold400.copy(alpha = 0.70f))
                         isUrgent -> BorderStroke(1.3.dp, Rose400.copy(alpha = 0.72f))
-                        else -> null
+                        else -> BorderStroke(1.dp, BankingHairline)
                     }
 
                     Surface(
                         color = unpaidCardBg,
-                        shape = RoundedCornerShape(18.dp),
+                        shape = RoundedCornerShape(20.dp),
                         border = unpaidCardBorder,
-                        shadowElevation = 4.dp,
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("home_unpaid_sub_row_${sub.id}")
@@ -2395,7 +2149,7 @@ fun HomeAllPackagesUnpaidSection(
                                         Surface(
                                             onClick = { line?.id?.let { onOpenSubscriberLine(it) } },
                                             enabled = line != null,
-                                            color = DarkElevatedControl,
+                                            color = Slate800,
                                             shape = RoundedCornerShape(50),
                                             modifier = Modifier.testTag("home_unpaid_line_pill_${sub.id}")
                                         ) {
@@ -2403,7 +2157,7 @@ fun HomeAllPackagesUnpaidSection(
                                                 text = "جروب $effRenewalDay • ${line?.name ?: "خط"} ↗",
                                                 fontSize = 10.sp,
                                                 fontWeight = FontWeight.Bold,
-                                                color = Gold300,
+                                                color = PrimaryAccent,
                                                 style = TextStyle(fontFeatureSettings = "tnum"),
                                                 maxLines = 1,
                                                 softWrap = false,
@@ -2414,11 +2168,7 @@ fun HomeAllPackagesUnpaidSection(
                                         Box(
                                             modifier = Modifier
                                                 .clip(RoundedCornerShape(50))
-                                                .background(
-                                                    Brush.horizontalGradient(
-                                                        colors = listOf(GoldMetallicLight, GoldMetallicDark)
-                                                    )
-                                                )
+                                                .background(PrimaryAccentSoft)
                                                 .padding(horizontal = 9.dp, vertical = 3.dp),
                                             contentAlignment = Alignment.Center
                                         ) {
@@ -2426,7 +2176,7 @@ fun HomeAllPackagesUnpaidSection(
                                                 text = "${sub.totalQuota} GB",
                                                 fontSize = 10.sp,
                                                 fontWeight = FontWeight.ExtraBold,
-                                                color = GoldBadgeDarkText,
+                                                color = PrimaryAccent,
                                                 style = TextStyle(fontFeatureSettings = "tnum"),
                                                 maxLines = 1,
                                                 softWrap = false
@@ -2494,14 +2244,14 @@ fun HomeAllPackagesUnpaidSection(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     Surface(
-                                        color = Rose500.copy(alpha = 0.26f),
+                                        color = Rose500.copy(alpha = 0.14f),
                                         shape = RoundedCornerShape(50)
                                     ) {
                                         Text(
                                             text = "متأخر",
                                             fontSize = 11.sp,
                                             fontWeight = FontWeight.Bold,
-                                            color = Rose300,
+                                            color = Rose600,
                                             maxLines = 1,
                                             softWrap = false,
                                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
@@ -2512,7 +2262,7 @@ fun HomeAllPackagesUnpaidSection(
                                         text = "${fmtNum(sub.unpaidAmount)} ج.م",
                                         fontSize = 18.sp,
                                         fontWeight = FontWeight.ExtraBold,
-                                        color = Gold300,
+                                        color = Rose600,
                                         style = TextStyle(fontFeatureSettings = "tnum"),
                                         maxLines = 1,
                                         softWrap = false
@@ -2583,7 +2333,7 @@ fun HomeAllPackagesUnpaidSection(
                                 // 2. Fast Confirm Payment Button (تأكيد السداد ✓)
                                 Surface(
                                     onClick = { onTogglePaid(sub.id) },
-                                    color = DarkElevatedControl,
+                                    color = PrimaryAccent,
                                     shape = RoundedCornerShape(50),
                                     modifier = Modifier
                                         .weight(1f)
@@ -2601,7 +2351,7 @@ fun HomeAllPackagesUnpaidSection(
                                             text = "تأكيد السداد ✓",
                                             fontSize = 12.sp,
                                             fontWeight = FontWeight.Bold,
-                                            color = Gold300,
+                                            color = Color.White,
                                             maxLines = 1,
                                             softWrap = false
                                         )
@@ -2611,7 +2361,7 @@ fun HomeAllPackagesUnpaidSection(
                                 // 3. Direct Phone Call Icon Button (tel:)
                                 Surface(
                                     onClick = { ExternalIntentHelper.openDialer(context, sub.phone) },
-                                    color = DarkElevatedControl,
+                                    color = Slate800,
                                     shape = CircleShape,
                                     modifier = Modifier
                                         .size(40.dp)
@@ -2621,7 +2371,7 @@ fun HomeAllPackagesUnpaidSection(
                                         Icon(
                                             imageVector = Icons.Default.Phone,
                                             contentDescription = "اتصال هاتفي",
-                                            tint = Gold300,
+                                            tint = PrimaryAccent,
                                             modifier = Modifier.size(17.dp)
                                         )
                                     }
@@ -2642,10 +2392,10 @@ fun HomeAllPackagesUnpaidSection(
                                         expandedRolloverSubId = if (isRolloverPanelOpen) null else sub.id
                                     },
                                     color = when {
-                                        isRolloverPanelOpen -> Gold500.copy(alpha = 0.28f)
-                                        sub.isRolledOverExtraOnly -> Amber500.copy(alpha = 0.24f)
-                                        sub.isRolledOverBasicAndExtra -> Cyan500.copy(alpha = 0.24f)
-                                        else -> DarkElevatedControl
+                                        isRolloverPanelOpen -> PrimaryAccentSoft
+                                        sub.isRolledOverExtraOnly -> Amber500.copy(alpha = 0.20f)
+                                        sub.isRolledOverBasicAndExtra -> Cyan500.copy(alpha = 0.20f)
+                                        else -> Slate800
                                     },
                                     shape = RoundedCornerShape(10.dp),
                                     modifier = Modifier.testTag("home_unpaid_rollover_btn_${sub.id}")
@@ -2659,9 +2409,9 @@ fun HomeAllPackagesUnpaidSection(
                                         fontSize = 10.sp,
                                         fontWeight = FontWeight.ExtraBold,
                                         color = when {
-                                            sub.isRolledOverExtraOnly -> Amber300
-                                            sub.isRolledOverBasicAndExtra -> Cyan300
-                                            else -> Gold300
+                                            sub.isRolledOverExtraOnly -> Amber400
+                                            sub.isRolledOverBasicAndExtra -> Cyan600
+                                            else -> PrimaryAccent
                                         },
                                         maxLines = 1,
                                         softWrap = false,
@@ -2671,7 +2421,7 @@ fun HomeAllPackagesUnpaidSection(
 
                                 Surface(
                                     onClick = { onPostponePayment(sub) },
-                                    color = if (sub.isPostponed) Amber500.copy(alpha = 0.24f) else DarkElevatedControl,
+                                    color = if (sub.isPostponed) Amber500.copy(alpha = 0.20f) else Slate800,
                                     shape = RoundedCornerShape(10.dp),
                                     modifier = Modifier.testTag("home_unpaid_postpone_${sub.id}")
                                 ) {
@@ -2679,7 +2429,7 @@ fun HomeAllPackagesUnpaidSection(
                                         text = if (sub.isPostponed) "إلغاء التأجيل ⏳" else "تأجيل الدفع ⏳",
                                         fontSize = 10.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = Amber300,
+                                        color = Amber400,
                                         maxLines = 1,
                                         softWrap = false,
                                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
@@ -2688,15 +2438,15 @@ fun HomeAllPackagesUnpaidSection(
 
                                 Surface(
                                     onClick = { onToggleTwoMonthsOverdue(sub) },
-                                    color = if (isSubTwoMonths) Rose600.copy(alpha = 0.3f) else DarkElevatedControl,
+                                    color = if (isSubTwoMonths) Rose600 else Slate800,
                                     shape = RoundedCornerShape(10.dp),
                                     modifier = Modifier.testTag("home_unpaid_two_months_${sub.id}")
                                 ) {
                                     Text(
-                                        text = if (isSubTwoMonths) "✓ متأخر شهرين 🚨" else "🚨 متأخر شهرين",
+                                        text = if (isSubTwoMonths) "✓ متأخر شهرين" else "متأخر شهرين",
                                         fontSize = 10.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = if (isSubTwoMonths) Color.White else Rose300,
+                                        color = if (isSubTwoMonths) Color.White else Rose600,
                                         maxLines = 1,
                                         softWrap = false,
                                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
@@ -2705,7 +2455,7 @@ fun HomeAllPackagesUnpaidSection(
 
                                 Surface(
                                     onClick = { onAddExtraPackage(sub) },
-                                    color = DarkElevatedControl,
+                                    color = Slate800,
                                     shape = RoundedCornerShape(10.dp),
                                     modifier = Modifier.testTag("home_unpaid_extra_pkg_${sub.id}")
                                 ) {
@@ -2713,7 +2463,7 @@ fun HomeAllPackagesUnpaidSection(
                                         text = "+ باقة إضافية",
                                         fontSize = 10.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = Gold300,
+                                        color = PrimaryAccent,
                                         maxLines = 1,
                                         softWrap = false,
                                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
@@ -2722,7 +2472,7 @@ fun HomeAllPackagesUnpaidSection(
 
                                 Surface(
                                     onClick = { onCopyPhone(sub) },
-                                    color = DarkElevatedControl,
+                                    color = Slate800,
                                     shape = RoundedCornerShape(10.dp),
                                     modifier = Modifier.testTag("home_unpaid_copy_phone_${sub.id}")
                                 ) {
@@ -2730,7 +2480,7 @@ fun HomeAllPackagesUnpaidSection(
                                         text = "نسخ الرقم",
                                         fontSize = 10.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = Cyan300,
+                                        color = Slate300,
                                         maxLines = 1,
                                         softWrap = false,
                                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
@@ -2739,7 +2489,7 @@ fun HomeAllPackagesUnpaidSection(
 
                                 Surface(
                                     onClick = { onOpenQuickProfile(sub) },
-                                    color = Gold400.copy(alpha = 0.20f),
+                                    color = PrimaryAccentSoft,
                                     shape = RoundedCornerShape(10.dp),
                                     modifier = Modifier.testTag("home_unpaid_profile_${sub.id}")
                                 ) {
@@ -2747,7 +2497,7 @@ fun HomeAllPackagesUnpaidSection(
                                         text = "ملف المشترك",
                                         fontSize = 10.sp,
                                         fontWeight = FontWeight.ExtraBold,
-                                        color = Gold300,
+                                        color = PrimaryAccent,
                                         maxLines = 1,
                                         softWrap = false,
                                         modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
@@ -2756,7 +2506,7 @@ fun HomeAllPackagesUnpaidSection(
 
                                 Surface(
                                     onClick = { onEditSubscriber(sub) },
-                                    color = DarkElevatedControl,
+                                    color = Slate800,
                                     shape = RoundedCornerShape(10.dp)
                                 ) {
                                     Text(
@@ -3028,7 +2778,7 @@ fun PackageGroupsModal(
                                 text = "مجموعات الباقات وتصنيف الخطوط",
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.Black,
-                                color = Color.White
+                                color = PrimaryTextColor
                             )
                             Text(
                                 text = "أضف مجموعات مخصصة (ألعاب، بث، عمل) وصنّف الخطوط لعرض رسم الجيجات والمال لكل مجموعة",
@@ -3108,7 +2858,7 @@ fun PackageGroupsModal(
                                         text = label,
                                         fontSize = 10.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = if (isSelected) Color.White else Slate300
+                                        color = if (isSelected) PrimaryTextColor else Slate300
                                     )
                                 }
                             }
@@ -3157,7 +2907,7 @@ fun PackageGroupsModal(
                     text = "المجموعات الحالية (${packageGroups.size}):",
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Black,
-                    color = Color.White
+                    color = PrimaryTextColor
                 )
                 FlowRow(
                     modifier = Modifier.fillMaxWidth(),
@@ -3186,7 +2936,7 @@ fun PackageGroupsModal(
                                     text = "${pg.name} ($count خط)",
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.Black,
-                                    color = Color.White
+                                    color = PrimaryTextColor
                                 )
                                 Icon(
                                     imageVector = Icons.Default.Edit,
@@ -3243,7 +2993,7 @@ fun PackageGroupsModal(
                                     text = "${line.name} (${line.quota} GB • ${line.cost} ج)",
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.Black,
-                                    color = Color.White
+                                    color = PrimaryTextColor
                                 )
                                 Text(
                                     text = "يوم ${line.renewalDay}",
@@ -3273,7 +3023,7 @@ fun PackageGroupsModal(
                                             text = pg.name,
                                             fontSize = 10.sp,
                                             fontWeight = if (selected) FontWeight.Black else FontWeight.Bold,
-                                            color = if (selected) Color.White else Slate300,
+                                            color = if (selected) PrimaryTextColor else Slate300,
                                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                                         )
                                     }
@@ -3575,7 +3325,7 @@ fun LineDualChartsSection(
                                 text = "$paidSubsCount ($paidSubsPercent%)",
                                 fontSize = 9.sp,
                                 fontWeight = FontWeight.Black,
-                                color = Color.White,
+                                color = PrimaryTextColor,
                                 maxLines = 1
                             )
                         }
@@ -3608,7 +3358,7 @@ fun LineDualChartsSection(
                                 text = "$unpaidSubsCount (${100 - paidSubsPercent}%)",
                                 fontSize = 9.sp,
                                 fontWeight = FontWeight.Black,
-                                color = Color.White,
+                                color = PrimaryTextColor,
                                 maxLines = 1
                             )
                         }
@@ -3731,7 +3481,7 @@ fun LineDualChartsSection(
                         dotColor = Slate400,
                         label = "الجيجا الإجمالية:",
                         value = "${line.totalQuota} GB",
-                        valueColor = Color.White
+                        valueColor = PrimaryTextColor
                     )
                     ChartStatRow(
                         dotColor = Indigo400,
@@ -4170,7 +3920,7 @@ fun WhatsAppSendModal(
                                             text = option.title,
                                             fontSize = 12.sp,
                                             fontWeight = FontWeight.Black,
-                                            color = if (isSelected) Gold300 else Color.White
+                                            color = if (isSelected) PrimaryAccent else PrimaryTextColor
                                         )
                                         if (option.type in editedTypes) {
                                             Text(
@@ -4185,7 +3935,7 @@ fun WhatsAppSendModal(
                                         text = option.subtitle,
                                         fontSize = 9.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = if (isSelected) Color.White.copy(alpha = 0.9f) else Slate400
+                                        color = if (isSelected) PrimaryTextColor.copy(alpha = 0.85f) else Slate400
                                     )
                                 }
                             }
@@ -4713,20 +4463,15 @@ fun MonthlyExpensesAndCollectionsChartSection(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(
-                Brush.verticalGradient(
-                    listOf(Slate900, Slate950)
-                ),
-                RoundedCornerShape(22.dp)
-            )
+            .background(Slate900, RoundedCornerShape(20.dp))
             .border(
-                1.5.dp,
+                1.dp,
                 when (paymentFilter) {
                     PaymentFilter.PAID -> Emerald400
                     PaymentFilter.UNPAID -> Rose400
-                    else -> Gold400.copy(alpha = 0.55f)
+                    else -> BankingHairline
                 },
-                RoundedCornerShape(22.dp)
+                RoundedCornerShape(20.dp)
             )
             .padding(14.dp)
             .testTag("monthly_expenses_collections_chart_section"),
@@ -4738,47 +4483,22 @@ fun MonthlyExpensesAndCollectionsChartSection(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.weight(1f)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .background(
-                            Brush.linearGradient(
-                                listOf(Gold500.copy(alpha = 0.25f), Indigo500.copy(alpha = 0.25f))
-                            ),
-                            RoundedCornerShape(13.dp)
-                        )
-                        .border(1.dp, Gold400.copy(alpha = 0.6f), RoundedCornerShape(13.dp)),
-                    contentAlignment = Alignment.Center
-                ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "الرسوم التفاعلية • 6 أشكال",
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Black,
+                    color = PrimaryTextColor,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (nextMonthAdvanceTotal > 0) {
                     Text(
-                        text = "✨",
-                        fontSize = 18.sp
-                    )
-                }
-                Column {
-                    Text(
-                        text = "الرسوم التفاعلية (6 أشكال)",
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Black,
-                        color = Color.White,
-                        maxLines = 1,
-                        softWrap = false,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = if (nextMonthAdvanceTotal > 0) {
-                            "شامل دفعات الشهر الجديد المسبقة (+${fmtNum(nextMonthAdvanceTotal)} ج.م) في حسابات الأرباح"
-                        } else {
-                            "اختر الشكل التفاعلي واضغط بداخله للتصفية أو استعراض التفاصيل الحية"
-                        },
+                        text = "شامل دفعات الشهر الجديد المسبقة (+${fmtNum(nextMonthAdvanceTotal)} ج.م)",
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Gold300,
+                        color = PrimaryAccent,
                         maxLines = 1,
                         softWrap = false,
                         overflow = TextOverflow.Ellipsis
@@ -4789,9 +4509,8 @@ fun MonthlyExpensesAndCollectionsChartSection(
             if (paymentFilter != PaymentFilter.ALL) {
                 Surface(
                     onClick = { onPaymentFilterChange(PaymentFilter.ALL) },
-                    color = Indigo600,
+                    color = PrimaryAccent,
                     shape = RoundedCornerShape(50),
-                    border = BorderStroke(1.dp, Indigo300),
                     modifier = Modifier.testTag("btn_reset_pie_filter")
                 ) {
                     Text(
@@ -4807,47 +4526,47 @@ fun MonthlyExpensesAndCollectionsChartSection(
             }
         }
 
-        // Interactive Shape Selector Pills (6 Smooth Interactive Shapes)
+        // Interactive Shape Selector Pills (6 Smooth Interactive Shapes - Clean Pills)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             val shapeTabs = listOf(
-                Triple(0, "🎡 الحلقة المزدوجة", Gold400),
-                Triple(1, "🕸️ رادار السداسي", Indigo400),
-                Triple(2, "🌊 الكرة السائلة", Cyan400),
-                Triple(3, "📊 أعمدة الخطوط", Emerald400),
-                Triple(4, "🧭 عداد السرعة النيون", Amber400),
-                Triple(5, "🫧 فقاعات الباقات الذكية", Rose400)
+                Triple(0, "الحلقة المزدوجة", PrimaryAccent),
+                Triple(1, "رادار", Indigo500),
+                Triple(2, "الكرة السائلة", Cyan500),
+                Triple(3, "أعمدة", Emerald600),
+                Triple(4, "عداد السرعة", Amber500),
+                Triple(5, "فقاعات", Rose500)
             )
-            shapeTabs.forEach { (tabIndex, tabTitle, tabAccent) ->
+            shapeTabs.forEach { (tabIndex, tabTitle, _) ->
                 val isSelected = selectedShapeTab == tabIndex
                 Surface(
                     onClick = { selectedShapeTab = tabIndex },
-                    color = if (isSelected) tabAccent.copy(alpha = 0.22f) else Slate950,
+                    color = if (isSelected) PrimaryAccent else Slate900,
                     shape = RoundedCornerShape(50),
                     border = BorderStroke(
-                        width = if (isSelected) 1.5.dp else 1.dp,
-                        color = if (isSelected) tabAccent else Slate800
+                        width = 1.dp,
+                        color = if (isSelected) PrimaryAccent else BankingHairline
                     ),
                     modifier = Modifier.testTag("interactive_shape_tab_$tabIndex")
                 ) {
                     Text(
                         text = tabTitle,
-                        fontSize = 10.sp,
-                        fontWeight = if (isSelected) FontWeight.Black else FontWeight.Bold,
+                        fontSize = 11.sp,
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                         color = if (isSelected) Color.White else Slate300,
                         maxLines = 1,
                         softWrap = false,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
                     )
                 }
             }
         }
 
-        HorizontalDivider(color = Slate800)
+        HorizontalDivider(color = BankingHairline)
 
         when (selectedShapeTab) {
             0 -> {
@@ -5068,7 +4787,7 @@ fun MonthlyExpensesAndCollectionsChartSection(
                                         text = "$paidCount من $totalSubs مشترك",
                                         fontSize = 10.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = Color.White,
+                                        color = PrimaryTextColor,
                                         maxLines = 1,
                                         softWrap = false
                                     )
@@ -5120,7 +4839,7 @@ fun MonthlyExpensesAndCollectionsChartSection(
                                         text = "$unpaidCount من $totalSubs مشترك",
                                         fontSize = 10.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = Color.White,
+                                        color = PrimaryTextColor,
                                         maxLines = 1,
                                         softWrap = false
                                     )
@@ -5289,19 +5008,19 @@ fun MonthlyExpensesAndCollectionsChartSection(
                             softWrap = false
                         )
                         Surface(
-                            color = Indigo950.copy(alpha = 0.7f),
+                            color = if (isLightThemeMode) Indigo950 else Indigo950.copy(alpha = 0.7f),
                             shape = RoundedCornerShape(12.dp),
-                            border = BorderStroke(1.dp, Gold400.copy(alpha = 0.65f))
+                            border = BorderStroke(1.dp, PrimaryAccent.copy(alpha = 0.45f))
                         ) {
                             Column(
                                 modifier = Modifier.padding(9.dp),
                                 verticalArrangement = Arrangement.spacedBy(3.dp)
                             ) {
                                 Text(
-                                    text = "🎯 ${selectedAxisInfo.first}: ${(selectedAxisInfo.second * 100).roundToInt()}%",
+                                    text = "${selectedAxisInfo.first}: ${(selectedAxisInfo.second * 100).roundToInt()}%",
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Black,
-                                    color = Gold300,
+                                    color = PrimaryAccent,
                                     maxLines = 1,
                                     softWrap = false
                                 )
@@ -5309,7 +5028,7 @@ fun MonthlyExpensesAndCollectionsChartSection(
                                     text = selectedAxisInfo.third,
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = Color.White,
+                                    color = PrimaryTextColor,
                                     maxLines = 1,
                                     softWrap = false,
                                     overflow = TextOverflow.Ellipsis
@@ -5613,7 +5332,7 @@ fun MonthlyExpensesAndCollectionsChartSection(
                                         text = lineItem.name,
                                         fontSize = 9.sp,
                                         fontWeight = FontWeight.Black,
-                                        color = if (isSel) Color.White else Slate400,
+                                        color = if (isSel) PrimaryTextColor else Slate400,
                                         maxLines = 1,
                                         softWrap = false,
                                         overflow = TextOverflow.Ellipsis
@@ -5626,7 +5345,7 @@ fun MonthlyExpensesAndCollectionsChartSection(
                         Surface(
                             color = Slate900,
                             shape = RoundedCornerShape(12.dp),
-                            border = BorderStroke(1.dp, Gold400.copy(alpha = 0.55f)),
+                            border = BorderStroke(1.dp, PrimaryAccent.copy(alpha = 0.45f)),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Row(
@@ -5638,10 +5357,10 @@ fun MonthlyExpensesAndCollectionsChartSection(
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = "📟 ${inspectedLine.name} (يوم ${inspectedLine.renewalDay})",
+                                        text = "${inspectedLine.name} (يوم ${inspectedLine.renewalDay})",
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.Black,
-                                        color = Color.White,
+                                        color = PrimaryTextColor,
                                         maxLines = 1,
                                         softWrap = false,
                                         overflow = TextOverflow.Ellipsis
@@ -5827,10 +5546,10 @@ fun MonthlyExpensesAndCollectionsChartSection(
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Text(
-                            text = "🧭 عداد الأداء النيون التفاعلي",
+                            text = "عداد الأداء التفاعلي",
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Black,
-                            color = Color.White,
+                            color = PrimaryTextColor,
                             maxLines = 1,
                             softWrap = false,
                             overflow = TextOverflow.Ellipsis
@@ -5846,24 +5565,24 @@ fun MonthlyExpensesAndCollectionsChartSection(
                         )
 
                         val speedModes = listOf(
-                            Triple(0, "🚀 سرعة التحصيل ($collectionPercent%)", Emerald400),
-                            Triple(1, "💎 هامش الربح ($profitMarginPercent%)", Gold400),
-                            Triple(2, "⚡ استهلاك الجيجات ($quotaUsedPercent%)", Cyan400)
+                            Triple(0, "سرعة التحصيل ($collectionPercent%)", Emerald400),
+                            Triple(1, "هامش الربح ($profitMarginPercent%)", PrimaryAccent),
+                            Triple(2, "استهلاك الجيجات ($quotaUsedPercent%)", Cyan400)
                         )
                         speedModes.forEach { (mIdx, mLabel, mColor) ->
                             val isSel = selectedSpeedometerMode == mIdx
                             Surface(
                                 onClick = { selectedSpeedometerMode = mIdx },
-                                color = if (isSel) mColor.copy(alpha = 0.22f) else Slate900,
+                                color = if (isSel) mColor.copy(alpha = 0.16f) else Slate900,
                                 shape = RoundedCornerShape(10.dp),
-                                border = BorderStroke(1.dp, if (isSel) mColor else Slate800),
+                                border = BorderStroke(1.dp, if (isSel) mColor else BankingHairline),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Text(
                                     text = mLabel,
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.Black,
-                                    color = if (isSel) Color.White else Slate300,
+                                    color = if (isSel) PrimaryTextColor else Slate300,
                                     maxLines = 1,
                                     softWrap = false,
                                     overflow = TextOverflow.Ellipsis,
@@ -6003,7 +5722,7 @@ fun MonthlyExpensesAndCollectionsChartSection(
                                         text = bubble.title,
                                         fontSize = 9.sp,
                                         fontWeight = FontWeight.Black,
-                                        color = if (isSelected) Color.White else Slate300,
+                                        color = if (isSelected) PrimaryTextColor else Slate300,
                                         maxLines = 1,
                                         softWrap = false,
                                         overflow = TextOverflow.Ellipsis
@@ -6048,7 +5767,7 @@ fun MonthlyExpensesAndCollectionsChartSection(
                                     text = activeBubble.detailText,
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = Color.White,
+                                    color = PrimaryTextColor,
                                     maxLines = 1,
                                     softWrap = false,
                                     overflow = TextOverflow.Ellipsis
@@ -6057,6 +5776,50 @@ fun MonthlyExpensesAndCollectionsChartSection(
                         }
                     }
                 }
+            }
+        }
+
+        // Bottom Summary Line matching Budget screenshot (تم الدفع X من Y • Z ج.م | لم يدفعوا W من Y)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                modifier = Modifier.weight(1f, fill = false)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(8.dp)
+                        .background(Emerald600, CircleShape)
+                )
+                Text(
+                    text = "تم الدفع $paidCount من $totalSubs • ${fmtNum(totalCollected)} ج.م",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = PrimaryTextColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(8.dp)
+                        .background(Rose600, CircleShape)
+                )
+                Text(
+                    text = "لم يدفعوا $unpaidCount من $totalSubs",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Rose600,
+                    maxLines = 1
+                )
             }
         }
 
@@ -6376,26 +6139,8 @@ fun GeneralAppOverviewStatsSection(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(
-                        Color(0xFF141A29),
-                        Color(0xFF0C101A)
-                    )
-                ),
-                shape = RoundedCornerShape(20.dp)
-            )
-            .border(
-                1.5.dp,
-                Brush.horizontalGradient(
-                    listOf(
-                        Gold500.copy(alpha = 0.55f),
-                        Cyan500.copy(alpha = 0.45f),
-                        Indigo500.copy(alpha = 0.4f)
-                    )
-                ),
-                shape = RoundedCornerShape(20.dp)
-            )
+            .background(Slate900, shape = RoundedCornerShape(20.dp))
+            .border(1.dp, BankingHairline, shape = RoundedCornerShape(20.dp))
             .padding(14.dp)
             .testTag("general_app_overview_stats_section"),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -6414,8 +6159,7 @@ fun GeneralAppOverviewStatsSection(
                 Box(
                     modifier = Modifier
                         .size(36.dp)
-                        .background(Gold500.copy(alpha = 0.18f), RoundedCornerShape(10.dp))
-                        .border(1.dp, Gold400.copy(alpha = 0.45f), RoundedCornerShape(10.dp)),
+                        .background(PrimaryAccentSoft, RoundedCornerShape(10.dp)),
                     contentAlignment = Alignment.Center
                 ) {
                     Text("📊", fontSize = 18.sp, maxLines = 1, softWrap = false)
@@ -6425,7 +6169,7 @@ fun GeneralAppOverviewStatsSection(
                         text = "لوحة الإحصائيات الشاملة",
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Black,
-                        color = Color.White,
+                        color = PrimaryTextColor,
                         maxLines = 1,
                         softWrap = false
                     )
@@ -6567,7 +6311,7 @@ fun GeneralAppOverviewStatsSection(
                                 text = "${fmtNum(totalCollected)} ج vs ${fmtNum(prevCollected)} ج",
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Black,
-                                color = Color.White,
+                                color = PrimaryTextColor,
                                 maxLines = 1,
                                 softWrap = false
                             )
@@ -6605,7 +6349,7 @@ fun GeneralAppOverviewStatsSection(
                                 text = "${fmtNum(totalUnpaid)} ج vs ${fmtNum(prevUnpaid)} ج",
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Black,
-                                color = Color.White,
+                                color = PrimaryTextColor,
                                 maxLines = 1,
                                 softWrap = false
                             )
@@ -6651,7 +6395,7 @@ fun GeneralAppOverviewStatsSection(
 
                         // Background Track
                         drawArc(
-                            color = Color(0xFF1E293B),
+                            color = if (isLightThemeMode) Color(0xFFE2E8F0) else Color(0xFF1E293B),
                             startAngle = 0f,
                             sweepAngle = 360f,
                             useCenter = false,
@@ -6664,7 +6408,7 @@ fun GeneralAppOverviewStatsSection(
                         val sweep = animProgress * 360f
                         if (sweep > 0f) {
                             drawArc(
-                                color = Gold400,
+                                color = PrimaryAccent,
                                 startAngle = -90f,
                                 sweepAngle = sweep,
                                 useCenter = false,
@@ -6680,7 +6424,7 @@ fun GeneralAppOverviewStatsSection(
                             text = "${collectionPercent}%",
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Black,
-                            color = Gold300,
+                            color = PrimaryAccent,
                             maxLines = 1,
                             softWrap = false
                         )
@@ -6709,7 +6453,7 @@ fun GeneralAppOverviewStatsSection(
                             text = "نسبة التحصيل الإجمالية",
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Black,
-                            color = Color.White,
+                            color = PrimaryTextColor,
                             maxLines = 1,
                             softWrap = false
                         )
@@ -7198,7 +6942,7 @@ fun TopDynamicSummaryCardsSection(
                                 text = "نسبة التحصيل الفعلي لهذا الشهر ($collectionPercent%)",
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Black,
-                                color = Color.White,
+                                color = PrimaryTextColor,
                                 maxLines = 1,
                                 softWrap = false
                             )
@@ -7388,7 +7132,7 @@ fun TopDynamicSummaryCardsSection(
                             text = "إضافة مشترك",
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Black,
-                            color = Color.White,
+                            color = PrimaryTextColor,
                             maxLines = 1,
                             softWrap = false
                         )
@@ -7426,7 +7170,7 @@ fun TopDynamicSummaryCardsSection(
                             text = "إضافة خط",
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Black,
-                            color = Color.White,
+                            color = PrimaryTextColor,
                             maxLines = 1,
                             softWrap = false
                         )
@@ -7533,7 +7277,7 @@ fun TopDynamicSummaryCardsSection(
                         text = "📊 لوحة مراقبة التدفق المالي الشهري لجميع الخطوط ($collectionPercent%)",
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Black,
-                        color = Color.White,
+                        color = PrimaryTextColor,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -7759,7 +7503,7 @@ fun LineNetProfitChartCard(
                         text = "${fmtNum(totalExpectedCollections)} ج.م",
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Black,
-                        color = Color.White
+                        color = PrimaryTextColor
                     )
                 }
                 Box(
@@ -7970,6 +7714,7 @@ fun CashFlowDashboardBody(
     subscribers: List<Subscriber>,
     onSelectLine: (String) -> Unit,
     onDismiss: (() -> Unit)? = null,
+    interactiveChartsContent: (@Composable () -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     var selectedRenewalFilter by remember { mutableStateOf<Int?>(null) } // null = الكل, 1 = يوم 1, 16 = يوم 16
@@ -7998,11 +7743,19 @@ fun CashFlowDashboardBody(
 
     val expectedNetProfit = totalExpected - totalLinesCost
     val actualNetProfit = totalCollected - totalLinesCost
+    val profitMarginPercent = if (totalExpected > 0) {
+        ((expectedNetProfit.toFloat() / totalExpected.toFloat()) * 100f).roundToInt()
+    } else 0
 
     val collectionRatio = if (totalExpected > 0) {
         (totalCollected.toFloat() / totalExpected.toFloat()).coerceIn(0f, 1f)
     } else 0f
     val collectionPercent = (collectionRatio * 100f).roundToInt()
+    val animCollectionRatio by animateFloatAsState(
+        targetValue = collectionRatio,
+        animationSpec = tween(durationMillis = 700, easing = FastOutSlowInEasing),
+        label = "budgetCollectionAnim"
+    )
 
     Column(
         modifier = modifier
@@ -8011,40 +7764,23 @@ fun CashFlowDashboardBody(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         if (onDismiss != null) {
-            // Modal Header when displayed in Dialog
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .background(Gold500.copy(alpha = 0.16f), RoundedCornerShape(12.dp))
-                            .border(1.dp, Gold400.copy(alpha = 0.45f), RoundedCornerShape(12.dp)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(text = "💼", fontSize = 18.sp)
-                    }
-                    Column {
-                        Text(
-                            text = "الميزانية والمحفظة والأرباح",
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Black,
-                            color = Color.White
-                        )
-                        Text(
-                            text = "الأرباح الشهرية والتدفق المالي لجميع الخطوط",
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Slate400
-                        )
-                    }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "الميزانية والتدفق المالي",
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Black,
+                        color = PrimaryTextColor
+                    )
+                    Text(
+                        text = "الأرباح الشهرية والتدفق المالي لجميع الخطوط",
+                        fontSize = 11.sp,
+                        color = Slate400
+                    )
                 }
                 IconButton(onClick = onDismiss) {
                     Icon(
@@ -8057,34 +7793,33 @@ fun CashFlowDashboardBody(
             HorizontalDivider(color = BankingHairline)
         }
 
-        // Filter Tabs: كل الخطوط | جروب يوم 1 | جروب يوم 16
+        // 1. Segmented 3-way Filter Tabs (كل الخطوط | يوم 1 | يوم 16)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(Slate900, RoundedCornerShape(14.dp))
-                .border(1.dp, BankingHairline, RoundedCornerShape(14.dp))
+                .background(Slate800, RoundedCornerShape(14.dp))
                 .padding(4.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             val tabs = listOf(
-                null to "كل الخطوط (${lines.size})",
-                1 to "يوم 1 (${lines.count { it.renewalDay == 1 }})",
-                16 to "يوم 16 (${lines.count { it.renewalDay != 1 }})"
+                null to "كل الخطوط",
+                1 to "يوم 1",
+                16 to "يوم 16"
             )
             tabs.forEach { (dayVal, label) ->
                 val selected = selectedRenewalFilter == dayVal
                 Surface(
                     onClick = { selectedRenewalFilter = dayVal },
-                    color = if (selected) Gold600 else Color.Transparent,
+                    color = if (selected) Slate900 else Color.Transparent,
                     shape = RoundedCornerShape(10.dp),
                     modifier = Modifier.weight(1f)
                 ) {
                     Text(
                         text = label,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = if (selected) Color.White else Slate400,
-                        modifier = Modifier.padding(vertical = 8.dp),
+                        fontSize = 12.sp,
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                        color = if (selected) PrimaryAccent else Slate400,
+                        modifier = Modifier.padding(vertical = 9.dp),
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                         maxLines = 1,
                         softWrap = false
@@ -8093,287 +7828,357 @@ fun CashFlowDashboardBody(
             }
         }
 
-        // بطاقة المحفظة والأرباح الشهرية داخل الميزانية
-        TopDynamicSummaryCardsSection(
-            lines = filteredLines,
-            subscribers = filteredSubscribers,
-            onOpenCashFlowModal = {},
-            showQuickActionDock = false
-        )
-
-        // Overall Cash Flow Summary Box
-        Column(
+        // 2. Hero Indigo/Blue Gradient Profit Card + White Circular Ring Gauge
+        Surface(
+            color = Color.Transparent,
+            shape = RoundedCornerShape(22.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .background(Slate900, RoundedCornerShape(20.dp))
-                .border(1.dp, BankingHairline, RoundedCornerShape(20.dp))
-                .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .testTag("summary_card_monthly_profit")
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(PrimaryAccent, Color(0xFF5372F7))
+                        )
+                    )
+                    .padding(horizontal = 18.dp, vertical = 20.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = "ملخص التدفق المالي الإجمالي",
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White
-                )
-                Surface(
-                    color = if (collectionPercent >= 80) Emerald500.copy(alpha = 0.16f) else Gold500.copy(alpha = 0.16f),
-                    shape = RoundedCornerShape(50)
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
-                        text = "التحصيل $collectionPercent%",
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = if (collectionPercent >= 80) Emerald300 else Gold300,
-                        style = TextStyle(fontFeatureSettings = "tnum"),
-                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
+                        text = "صافي الربح الشهري المتوقع",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = Color.White.copy(alpha = 0.88f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
+                    Text(
+                        text = "${if (expectedNetProfit >= 0) "+" else ""}${fmtNum(expectedNetProfit)} ج.م",
+                        fontSize = 26.sp,
+                        fontWeight = FontWeight.Black,
+                        color = Color.White,
+                        style = TextStyle(fontFeatureSettings = "tnum"),
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                    Text(
+                        text = "الفائض الفعلي: ${if (actualNetProfit >= 0) "+" else ""}${fmtNum(actualNetProfit)} ج.م • ربح ${if (profitMarginPercent >= 0) "+" else ""}$profitMarginPercent%",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = Color.White.copy(alpha = 0.88f),
+                        style = TextStyle(fontFeatureSettings = "tnum"),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    if (nextMonthAdvanceTotal > 0) {
+                        Text(
+                            text = "شامل دفع الشهر الجديد: +${fmtNum(nextMonthAdvanceTotal)} ج.م",
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White.copy(alpha = 0.92f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
-            }
 
-            // Progress Bar comparing Actual Collected vs Total Expected
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(8.dp)
-                    .clip(RoundedCornerShape(50))
-                    .background(Slate950)
-            ) {
+                Spacer(modifier = Modifier.width(12.dp))
+
+                var heroGaugeMode by remember { mutableStateOf(0) }
+                val paidCountSubs = remember(filteredSubscribers) { filteredSubscribers.count { it.paid } }
+                val heroGaugeRatio = when (heroGaugeMode) {
+                    0 -> animCollectionRatio
+                    1 -> (profitMarginPercent.coerceIn(0, 100) / 100f)
+                    else -> if (filteredSubscribers.isNotEmpty()) paidCountSubs.toFloat() / filteredSubscribers.size.toFloat() else 0f
+                }
+                val heroGaugePercent = (heroGaugeRatio * 100f).roundToInt()
+
                 Box(
                     modifier = Modifier
-                        .fillMaxWidth(collectionRatio)
-                        .height(8.dp)
-                        .clip(RoundedCornerShape(50))
-                        .background(
-                            Brush.horizontalGradient(listOf(Emerald500, Cyan400))
-                        )
-                )
-            }
-
-            // 2x2 Summary Grid
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                OverviewStatCard(
-                    modifier = Modifier.weight(1f),
-                    title = "إجمالي التحصيل المتوقع",
-                    value = "${fmtNum(totalExpected)} ج.م",
-                    subtitle = "من ${filteredSubscribers.size} مشترك",
-                    accentColor = Cyan300,
-                    bgColor = Slate950,
-                    borderColor = BankingHairline,
-                    icon = "🎯"
-                )
-                OverviewStatCard(
-                    modifier = Modifier.weight(1f),
-                    title = "المحصّل فعلياً",
-                    value = "${fmtNum(totalCollected)} ج.م",
-                    subtitle = if (nextMonthAdvanceTotal > 0) "شامل +${fmtNum(nextMonthAdvanceTotal)}ج للشهر الجديد" else "سدده ${filteredSubscribers.count { it.paid }} مشترك",
-                    accentColor = Emerald400,
-                    bgColor = Slate950,
-                    borderColor = BankingHairline,
-                    icon = "✅"
-                )
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                OverviewStatCard(
-                    modifier = Modifier.weight(1f),
-                    title = "المتبقي غير المحصّل",
-                    value = "${fmtNum(totalRemaining)} ج.م",
-                    subtitle = "عند ${filteredSubscribers.count { !it.paid }} مشترك متأخر",
-                    accentColor = if (totalRemaining > 0) Rose400 else Emerald300,
-                    bgColor = Slate950,
-                    borderColor = BankingHairline,
-                    icon = "⏳"
-                )
-                OverviewStatCard(
-                    modifier = Modifier.weight(1f),
-                    title = "صافي الربح الشهري",
-                    value = "${if (expectedNetProfit >= 0) "+" else ""}${fmtNum(expectedNetProfit)} ج.م",
-                    subtitle = "الفعلي: ${if (actualNetProfit >= 0) "+" else ""}${fmtNum(actualNetProfit)} ج (تكلفة ${fmtNum(totalLinesCost)} ج)",
-                    accentColor = if (expectedNetProfit >= 0) Gold400 else Rose400,
-                    bgColor = Slate950,
-                    borderColor = BankingHairline,
-                    icon = "💎"
-                )
-            }
-        }
-
-        // Per-Line Cash Flow Breakdown List
-        Text(
-            text = "تفاصيل الأرباح لكل خط أساسي (${filteredLines.size})",
-            fontSize = 13.sp,
-            fontWeight = FontWeight.Bold,
-            color = Color.White,
-            modifier = Modifier.padding(top = 2.dp)
-        )
-
-        if (filteredLines.isEmpty()) {
-            Text(
-                text = "لا توجد خطوط مضافة في هذا التصنيف حالياً.",
-                fontSize = 11.sp,
-                color = Slate400,
-                modifier = Modifier.padding(vertical = 8.dp)
-            )
-        } else {
-            filteredLines.forEach { line ->
-                val lineSubs = filteredSubscribers.filter { it.lineId == line.id }
-                val lineExpected = lineSubs.sumOf { it.totalExpectedWithNextMonth }
-                val lineCollected = lineSubs.sumOf { it.collectedAmount }
-                val lineUnpaid = lineSubs.sumOf { it.unpaidAmount }
-                val lineCost = line.totalCost
-                val lineExpectedProfit = lineExpected - lineCost
-                val lineActualProfit = lineCollected - lineCost
-                val linePaidCount = lineSubs.count { it.paid }
-                val lineRatio = if (lineExpected > 0) {
-                    (lineCollected.toFloat() / lineExpected.toFloat()).coerceIn(0f, 1f)
-                } else 0f
-                val linePercent = (lineRatio * 100f).roundToInt()
-
-                Surface(
-                    onClick = {
-                        onSelectLine(line.id)
-                        onDismiss?.invoke()
-                    },
-                    color = Slate900,
-                    shape = RoundedCornerShape(16.dp),
-                    border = BorderStroke(
-                        1.dp,
-                        if (lineUnpaid == 0 && lineSubs.isNotEmpty()) Emerald500.copy(alpha = 0.3f) else BankingHairline
-                    ),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("cash_flow_line_item_${line.id}")
+                        .size(82.dp)
+                        .clip(CircleShape)
+                        .clickable { heroGaugeMode = (heroGaugeMode + 1) % 3 }
+                        .testTag("hero_interactive_ring_gauge"),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Column(
-                        modifier = Modifier.padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Router,
-                                    contentDescription = null,
-                                    tint = Gold300,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Text(
-                                    text = line.name,
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color.White,
-                                    maxLines = 1,
-                                    softWrap = false
-                                )
-                                Box(
-                                    modifier = Modifier
-                                        .background(
-                                            if (line.renewalDay == 1) Cyan500.copy(alpha = 0.16f) else Amber500.copy(alpha = 0.16f),
-                                            RoundedCornerShape(6.dp)
-                                        )
-                                        .padding(horizontal = 6.dp, vertical = 2.dp)
-                                ) {
-                                    Text(
-                                        text = "يوم ${line.renewalDay}",
-                                        fontSize = 9.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = if (line.renewalDay == 1) Cyan300 else Amber300
-                                    )
-                                }
-                            }
-
-                            Text(
-                                text = "$linePaidCount/${lineSubs.size} ($linePercent%)",
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = if (linePercent == 100 && lineSubs.isNotEmpty()) Emerald400 else Cyan300,
-                                style = TextStyle(fontFeatureSettings = "tnum")
-                            )
-                        }
-
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(6.dp)
-                                .clip(RoundedCornerShape(50))
-                                .background(Slate950)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth(lineRatio)
-                                    .height(6.dp)
-                                    .clip(RoundedCornerShape(50))
-                                    .background(
-                                        Brush.horizontalGradient(listOf(Emerald400, Cyan400))
-                                    )
-                            )
-                        }
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Column {
-                                Text("المتوقع", fontSize = 9.sp, color = Slate400)
-                                Text("${fmtNum(lineExpected)} ج", fontSize = 11.sp, color = Cyan300, fontWeight = FontWeight.Bold, style = TextStyle(fontFeatureSettings = "tnum"))
-                            }
-                            Column {
-                                Text("المحصّل", fontSize = 9.sp, color = Slate400)
-                                Text("${fmtNum(lineCollected)} ج", fontSize = 11.sp, color = Emerald400, fontWeight = FontWeight.Bold, style = TextStyle(fontFeatureSettings = "tnum"))
-                            }
-                            Column {
-                                Text("المتبقي", fontSize = 9.sp, color = Slate400)
-                                Text(
-                                    "${fmtNum(lineUnpaid)} ج",
-                                    fontSize = 11.sp,
-                                    color = if (lineUnpaid > 0) Rose300 else Slate300,
-                                    fontWeight = FontWeight.Bold,
-                                    style = TextStyle(fontFeatureSettings = "tnum")
-                                )
-                            }
-                            Column {
-                                Text("التكلفة", fontSize = 9.sp, color = Slate400)
-                                Text("${fmtNum(lineCost)} ج", fontSize = 11.sp, color = Amber300, fontWeight = FontWeight.Bold, style = TextStyle(fontFeatureSettings = "tnum"))
-                            }
-                            Column(horizontalAlignment = Alignment.End) {
-                                Text("الربح", fontSize = 9.sp, color = Slate400)
-                                Text(
-                                    "${if (lineExpectedProfit >= 0) "+" else ""}${fmtNum(lineExpectedProfit)} ج",
-                                    fontSize = 11.sp,
-                                    color = if (lineExpectedProfit >= 0) Gold300 else Rose400,
-                                    fontWeight = FontWeight.Bold,
-                                    style = TextStyle(fontFeatureSettings = "tnum")
-                                )
-                            }
-                        }
-
+                    Canvas(modifier = Modifier.fillMaxSize()) {
+                        val sw = 7.dp.toPx()
+                        val arcDim = size.minDimension - sw * 1.4f
+                        val tl = Offset((size.width - arcDim) / 2f, (size.height - arcDim) / 2f)
+                        drawArc(
+                            color = Color.White.copy(alpha = 0.24f),
+                            startAngle = 0f,
+                            sweepAngle = 360f,
+                            useCenter = false,
+                            topLeft = tl,
+                            size = Size(arcDim, arcDim),
+                            style = Stroke(width = sw)
+                        )
+                        drawArc(
+                            color = Color.White,
+                            startAngle = -90f,
+                            sweepAngle = (360f * heroGaugeRatio).coerceAtLeast(8f),
+                            useCenter = false,
+                            topLeft = tl,
+                            size = Size(arcDim, arcDim),
+                            style = Stroke(width = sw, cap = StrokeCap.Round)
+                        )
+                    }
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
-                            text = if (lineActualProfit >= 0) {
-                                "الفائض الفعلي: +${fmtNum(lineActualProfit)} ج.م • اضغط لفتح الخط"
-                            } else {
-                                "متبقي لتغطية الخط: ${fmtNum(-lineActualProfit)} ج.م • اضغط لفتح الخط"
+                            text = "$heroGaugePercent%",
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Black,
+                            color = Color.White,
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                        Text(
+                            text = when (heroGaugeMode) {
+                                0 -> "تحصيل"
+                                1 -> "ربح"
+                                else -> "سداد"
                             },
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Medium,
-                            color = if (lineActualProfit >= 0) Emerald300 else Amber300
+                            color = Color.White.copy(alpha = 0.9f),
+                            maxLines = 1,
+                            softWrap = false
                         )
+                    }
+                }
+            }
+        }
+
+        // 3. 2x2 White KPI Grid matching Budget Screenshot
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            BudgetStatTile(
+                dotColor = PrimaryAccent,
+                title = "إجمالي التحصيل المتوقع",
+                value = "${fmtNum(totalExpected)} ج.م",
+                valueColor = PrimaryTextColor,
+                subtitle = "من ${filteredSubscribers.size} مشترك",
+                modifier = Modifier.weight(1f)
+            )
+            BudgetStatTile(
+                dotColor = Emerald600,
+                title = "المحصّل فعليًا",
+                value = "${fmtNum(totalCollected)} ج.م",
+                valueColor = Emerald600,
+                subtitle = "سدده ${filteredSubscribers.count { it.paid }} مشترك",
+                modifier = Modifier.weight(1f)
+            )
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            BudgetStatTile(
+                dotColor = Rose600,
+                title = "المتبقي غير المحصّل",
+                value = "${fmtNum(totalRemaining)} ج.م",
+                valueColor = Rose600,
+                subtitle = "عند ${filteredSubscribers.count { !it.paid }} مشترك متأخر",
+                modifier = Modifier.weight(1f)
+            )
+            BudgetStatTile(
+                dotColor = Amber400,
+                title = "تكلفة الخطوط",
+                value = "${fmtNum(totalLinesCost)} ج.م",
+                valueColor = PrimaryTextColor,
+                subtitle = "صافي الربح ${if (expectedNetProfit >= 0) "+" else ""}${fmtNum(expectedNetProfit)} ج.م",
+                modifier = Modifier.weight(1f)
+            )
+        }
+
+        // 4. Interactive Charts Slot (same 6 shapes below the 2x2 grid)
+        interactiveChartsContent?.invoke()
+
+        // 5. Per-Line Profits White Card ("أرباح كل خط • مقارنة بثمن الباقات")
+        Surface(
+            color = Slate900,
+            shape = RoundedCornerShape(20.dp),
+            border = BorderStroke(1.dp, BankingHairline),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(
+                    text = "أرباح كل خط • مقارنة بثمن الباقات",
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Black,
+                    color = PrimaryTextColor
+                )
+
+                if (filteredLines.isEmpty()) {
+                    Text(
+                        text = "لا توجد خطوط مضافة حاليًا",
+                        fontSize = 12.sp,
+                        color = Slate400,
+                        modifier = Modifier.padding(vertical = 4.dp)
+                    )
+                } else {
+                    filteredLines.forEach { line ->
+                        val lineSubs = filteredSubscribers.filter { it.lineId == line.id }
+                        val lineExpected = lineSubs.sumOf { it.totalExpectedWithNextMonth }
+                        val lineCollected = lineSubs.sumOf { it.collectedAmount }
+                        val lineUnpaid = lineSubs.sumOf { it.unpaidAmount }
+                        val lineCost = line.totalCost
+                        val lineExpectedProfit = lineExpected - lineCost
+                        val lineActualProfit = lineCollected - lineCost
+                        val linePaidCount = lineSubs.count { it.paid }
+                        val lineRatio = if (lineExpected > 0) {
+                            (lineCollected.toFloat() / lineExpected.toFloat()).coerceIn(0f, 1f)
+                        } else 0f
+                        val linePercent = (lineRatio * 100f).roundToInt()
+
+                        Surface(
+                            onClick = {
+                                onSelectLine(line.id)
+                                onDismiss?.invoke()
+                            },
+                            color = Slate950,
+                            shape = RoundedCornerShape(16.dp),
+                            border = BorderStroke(
+                                1.dp,
+                                if (lineUnpaid == 0 && lineSubs.isNotEmpty()) Emerald500.copy(alpha = 0.35f) else BankingHairline
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("cash_flow_line_item_${line.id}")
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Outlined.Router,
+                                            contentDescription = null,
+                                            tint = PrimaryAccent,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                        Text(
+                                            text = line.name,
+                                            fontSize = 13.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = PrimaryTextColor,
+                                            maxLines = 1,
+                                            softWrap = false
+                                        )
+                                        Box(
+                                            modifier = Modifier
+                                                .background(PrimaryAccentSoft, RoundedCornerShape(6.dp))
+                                                .padding(horizontal = 6.dp, vertical = 2.dp)
+                                        ) {
+                                            Text(
+                                                text = "يوم ${line.renewalDay}",
+                                                fontSize = 9.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = PrimaryAccent
+                                            )
+                                        }
+                                    }
+
+                                    Text(
+                                        text = "$linePaidCount/${lineSubs.size} ($linePercent%)",
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (linePercent == 100 && lineSubs.isNotEmpty()) Emerald600 else PrimaryAccent,
+                                        style = TextStyle(fontFeatureSettings = "tnum")
+                                    )
+                                }
+
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(6.dp)
+                                        .clip(RoundedCornerShape(50))
+                                        .background(Slate800)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth(lineRatio)
+                                            .height(6.dp)
+                                            .clip(RoundedCornerShape(50))
+                                            .background(PrimaryAccent)
+                                    )
+                                }
+
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Column {
+                                        Text("المتوقع", fontSize = 9.sp, color = Slate400)
+                                        Text("${fmtNum(lineExpected)} ج", fontSize = 11.sp, color = PrimaryTextColor, fontWeight = FontWeight.Bold, style = TextStyle(fontFeatureSettings = "tnum"))
+                                    }
+                                    Column {
+                                        Text("المحصّل", fontSize = 9.sp, color = Slate400)
+                                        Text("${fmtNum(lineCollected)} ج", fontSize = 11.sp, color = Emerald600, fontWeight = FontWeight.Bold, style = TextStyle(fontFeatureSettings = "tnum"))
+                                    }
+                                    Column {
+                                        Text("المتبقي", fontSize = 9.sp, color = Slate400)
+                                        Text(
+                                            "${fmtNum(lineUnpaid)} ج",
+                                            fontSize = 11.sp,
+                                            color = if (lineUnpaid > 0) Rose600 else Slate300,
+                                            fontWeight = FontWeight.Bold,
+                                            style = TextStyle(fontFeatureSettings = "tnum")
+                                        )
+                                    }
+                                    Column {
+                                        Text("التكلفة", fontSize = 9.sp, color = Slate400)
+                                        Text("${fmtNum(lineCost)} ج", fontSize = 11.sp, color = Amber400, fontWeight = FontWeight.Bold, style = TextStyle(fontFeatureSettings = "tnum"))
+                                    }
+                                    Column(horizontalAlignment = Alignment.End) {
+                                        Text("الربح", fontSize = 9.sp, color = Slate400)
+                                        Text(
+                                            "${if (lineExpectedProfit >= 0) "+" else ""}${fmtNum(lineExpectedProfit)} ج",
+                                            fontSize = 11.sp,
+                                            color = if (lineExpectedProfit >= 0) Emerald600 else Rose600,
+                                            fontWeight = FontWeight.Bold,
+                                            style = TextStyle(fontFeatureSettings = "tnum")
+                                        )
+                                    }
+                                }
+
+                                Text(
+                                    text = if (lineActualProfit >= 0) {
+                                        "الفائض الفعلي: +${fmtNum(lineActualProfit)} ج.م • اضغط لفتح الخط"
+                                    } else {
+                                        "متبقي لتغطية الخط: ${fmtNum(-lineActualProfit)} ج.م • اضغط لفتح الخط"
+                                    },
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = if (lineActualProfit >= 0) Emerald600 else Amber400
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -8386,12 +8191,72 @@ fun CashFlowDashboardBody(
             ) {
                 Button(
                     onClick = onDismiss,
-                    colors = ButtonDefaults.buttonColors(containerColor = Indigo600),
+                    colors = ButtonDefaults.buttonColors(containerColor = PrimaryAccent),
                     shape = RoundedCornerShape(12.dp)
                 ) {
-                    Text("إغلاق اللوحة", fontWeight = FontWeight.Black)
+                    Text("إغلاق اللوحة", color = Color.White, fontWeight = FontWeight.Black)
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun BudgetStatTile(
+    dotColor: Color,
+    title: String,
+    value: String,
+    valueColor: Color,
+    subtitle: String,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        color = Slate900,
+        shape = RoundedCornerShape(18.dp),
+        border = BorderStroke(1.dp, BankingHairline),
+        modifier = modifier
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(7.dp)
+                        .background(dotColor, CircleShape)
+                )
+                Text(
+                    text = title,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = Slate400,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Text(
+                text = value,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Black,
+                color = valueColor,
+                style = TextStyle(fontFeatureSettings = "tnum"),
+                maxLines = 1,
+                softWrap = false
+            )
+            Text(
+                text = subtitle,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Normal,
+                color = Slate400,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }
@@ -8646,7 +8511,7 @@ fun CycleRenewalReportModal(
                         text = report.reportText,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White,
+                        color = PrimaryTextColor,
                         lineHeight = 19.sp
                     )
                 }
@@ -8662,20 +8527,20 @@ fun CycleRenewalReportModal(
                     ) {
                         OutlinedButton(
                             onClick = { onCopyReport(report.reportText) },
-                            border = BorderStroke(1.dp, Gold400.copy(alpha = 0.6f)),
+                            border = BorderStroke(1.dp, PrimaryAccent.copy(alpha = 0.6f)),
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.weight(1f)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.ContentCopy,
                                 contentDescription = null,
-                                tint = Gold300,
+                                tint = PrimaryAccent,
                                 modifier = Modifier.size(15.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = "نسخ التقرير",
-                                color = Gold300,
+                                color = PrimaryAccent,
                                 fontWeight = FontWeight.Black,
                                 fontSize = 12.sp,
                                 maxLines = 1,
@@ -8685,7 +8550,7 @@ fun CycleRenewalReportModal(
 
                         Button(
                             onClick = onDismiss,
-                            colors = ButtonDefaults.buttonColors(containerColor = Slate800),
+                            colors = ButtonDefaults.buttonColors(containerColor = PrimaryAccent),
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.weight(1f)
                         ) {

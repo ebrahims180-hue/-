@@ -21,10 +21,10 @@ fun MyApplicationTheme(
 
     val colorScheme = if (isLightThemeMode) {
         lightColorScheme(
-            primary = Gold500,
+            primary = PrimaryAccent,
             onPrimary = Color.White,
-            primaryContainer = Gold950,
-            onPrimaryContainer = Gold300,
+            primaryContainer = PrimaryAccentSoft,
+            onPrimaryContainer = PrimaryAccentDark,
             secondary = Cyan500,
             onSecondary = Color.White,
             secondaryContainer = Cyan950,
@@ -37,15 +37,15 @@ fun MyApplicationTheme(
             onSurface = Slate100,
             surfaceVariant = Slate800,
             onSurfaceVariant = Slate300,
-            outline = Gold500,
-            error = Rose500,
+            outline = BankingHairline,
+            error = Rose600,
             onError = Color.White
         )
     } else {
         darkColorScheme(
-            primary = Gold400,
-            onPrimary = Slate950,
-            primaryContainer = Gold950,
+            primary = PrimaryAccent,
+            onPrimary = Color.White,
+            primaryContainer = PrimaryAccentSoft,
             onPrimaryContainer = Gold300,
             secondary = Cyan400,
             onSecondary = Slate950,
@@ -59,7 +59,7 @@ fun MyApplicationTheme(
             onSurface = Slate100,
             surfaceVariant = Slate800,
             onSurfaceVariant = Slate300,
-            outline = Gold500,
+            outline = BankingHairline,
             error = Rose500,
             onError = Color.White
         )

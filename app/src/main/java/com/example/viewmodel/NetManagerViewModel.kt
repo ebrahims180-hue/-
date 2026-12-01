@@ -1606,8 +1606,8 @@ class NetManagerViewModel(
         _uiState.update {
             it.copy(
                 confirmDialog = ConfirmDialogState(
-                    title = "بدء البرنامج فارغاً",
-                    message = "هل تريد مسح جميع المشتركين والخطوط لتبدأ البرنامج فارغاً تماماً وتقوم بإضافة خطوطك ومشتركيك بنفسك؟",
+                    title = "بدء البرنامج فارغًا (تصفير الكل)",
+                    message = "هتتمسح كل البيانات، متأكد؟",
                     onConfirm = {
                         pushUndoSnapshot("تصفير جميع البيانات")
                         val emptySettings = _uiState.value.settings

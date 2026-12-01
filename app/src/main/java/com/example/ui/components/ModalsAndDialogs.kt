@@ -19,11 +19,13 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -35,6 +37,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Android
 import androidx.compose.material.icons.filled.Autorenew
@@ -45,16 +48,23 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloudDone
+import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material.icons.filled.Payments
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Router
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.filled.WbSunny
 import com.example.ui.theme.Gold300
 import com.example.ui.theme.Gold400
 import com.example.ui.theme.Gold500
@@ -99,6 +109,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import com.example.ui.theme.AppColorThemePreset
 import com.example.ui.theme.BankingHairline
+import com.example.ui.theme.PrimaryAccent
+import com.example.ui.theme.PrimaryAccentDark
+import com.example.ui.theme.PrimaryAccentSoft
 import com.example.ui.theme.PrimaryTextColor
 import com.example.ui.theme.applyAppColorThemePreset
 import com.example.ui.theme.currentAppThemePreset
@@ -141,6 +154,7 @@ import com.example.ui.theme.Rose300
 import com.example.ui.theme.Rose400
 import com.example.ui.theme.Rose500
 import com.example.ui.theme.Rose600
+import com.example.ui.theme.Rose950
 import com.example.ui.theme.Slate300
 import com.example.ui.theme.Slate400
 import com.example.ui.theme.Slate700
@@ -304,7 +318,7 @@ fun MessageSettingsModal(
                                 text = "إعدادات رسائل التحصيل والكاش",
                                 fontWeight = FontWeight.Black,
                                 fontSize = 15.sp,
-                                color = Color.White
+                                color = PrimaryTextColor
                             )
                             Text(
                                 text = "تعديل وحفظ صيغة كل بند على حدة وأرقام التحويل",
@@ -504,7 +518,7 @@ fun MessageSettingsModal(
                                     text = opt.label,
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Black,
-                                    color = if (isSelected) Gold300 else Color.White
+                                    color = if (isSelected) PrimaryAccent else PrimaryTextColor
                                 )
                             }
                         }
@@ -734,7 +748,7 @@ fun UnpaidBroadcastModal(
                                 text = "قائمة المشتركين المتأخرين عن الدفع",
                                 fontWeight = FontWeight.Black,
                                 fontSize = 15.sp,
-                                color = Color.White
+                                color = PrimaryTextColor
                             )
                             Text(
                                 text = "نسخ رقم هاتف أي مشترك أو تأكيد السداد بنقرة واحدة",
@@ -775,7 +789,7 @@ fun UnpaidBroadcastModal(
                             text = "ممتاز! جميع المشتركين مسددين بالكامل",
                             fontWeight = FontWeight.Bold,
                             fontSize = 14.sp,
-                            color = Color.White
+                            color = PrimaryTextColor
                         )
                         Text(
                             text = "لا توجد أي مبالغ متأخرة حالياً.",
@@ -811,7 +825,7 @@ fun UnpaidBroadcastModal(
                                         text = if (sub.isPostponed) "⏳ ${sub.name}" else sub.name,
                                         fontWeight = FontWeight.Black,
                                         fontSize = 13.sp,
-                                        color = Color.White,
+                                        color = PrimaryTextColor,
                                         maxLines = 1,
                                         softWrap = false,
                                         overflow = TextOverflow.Ellipsis
@@ -1086,7 +1100,7 @@ fun SubscriberFormModal(
                         },
                         fontWeight = FontWeight.Black,
                         fontSize = 16.sp,
-                        color = Color.White
+                        color = PrimaryTextColor
                     )
                     IconButton(onClick = onDismiss) {
                         Icon(
@@ -1569,10 +1583,10 @@ fun SubscriberFormModal(
                                 }
                                 Column {
                                     Text(
-                                        text = "🚨 متأخر شهرين (الشهر اللي فات + الشهر ده)",
+                                        text = "متأخر شهرين (الشهر اللي فات + الشهر ده)",
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.Black,
-                                        color = if (isTwoMonthsActive) Rose300 else Color.White
+                                        color = if (isTwoMonthsActive) Rose300 else PrimaryTextColor
                                     )
                                     Text(
                                         text = if (isTwoMonthsActive) {
@@ -1653,7 +1667,7 @@ fun SubscriberFormModal(
                                             text = mTxt,
                                             fontSize = 10.sp,
                                             fontWeight = FontWeight.Black,
-                                            color = Color.White,
+                                            color = if (overdueMonthsInput == mVal) Color.White else PrimaryTextColor,
                                             textAlign = TextAlign.Center,
                                             modifier = Modifier.padding(vertical = 6.dp)
                                         )
@@ -1738,10 +1752,10 @@ fun SubscriberFormModal(
                                 }
                                 Column {
                                     Text(
-                                        text = "دفع الشهر الجديد 🚀",
+                                        text = "دفع الشهر الجديد",
                                         fontSize = 13.sp,
                                         fontWeight = FontWeight.Black,
-                                        color = if (isPaidForNextMonth) Cyan300 else Color.White,
+                                        color = if (isPaidForNextMonth) Cyan300 else PrimaryTextColor,
                                         maxLines = 1,
                                         softWrap = false
                                     )
@@ -1887,7 +1901,7 @@ fun SubscriberFormModal(
                                             text = "سجل التحصيل",
                                             fontSize = 13.sp,
                                             fontWeight = FontWeight.Black,
-                                            color = Color.White
+                                            color = PrimaryTextColor
                                         )
                                         Surface(
                                             color = if (paymentHistoryList.isNotEmpty()) {
@@ -2183,7 +2197,7 @@ fun SubscriberFormModal(
                                     text = "جدولة تذكير قبل التجديد بـ 48 ساعة",
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Black,
-                                    color = if (reminderEnabled) Amber300 else Color.White
+                                    color = if (reminderEnabled) Amber300 else PrimaryTextColor
                                 )
                                 Text(
                                     text = "إشعار دفع محلي لتنبيهك بموعد تحصيل وتجديد المشترك",
@@ -2536,7 +2550,7 @@ fun LineFormModal(
                             text = "تحديد ميعاد التجديد بدقة (يوم $renewalDay):",
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Black,
-                            color = Color.White
+                            color = PrimaryTextColor
                         )
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -2551,13 +2565,13 @@ fun LineFormModal(
                                     .size(34.dp)
                                     .testTag("btn_line_day_minus")
                             ) {
-                                Text("-", fontWeight = FontWeight.Black, color = Color.White)
+                                Text("-", fontWeight = FontWeight.Black, color = PrimaryTextColor)
                             }
                             Text(
                                 text = "يوم $renewalDay",
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Black,
-                                color = Gold300
+                                color = PrimaryAccent
                             )
                             OutlinedButton(
                                 onClick = { if (renewalDay < 31) renewalDay += 1 },
@@ -2568,18 +2582,18 @@ fun LineFormModal(
                                     .size(34.dp)
                                     .testTag("btn_line_day_plus")
                             ) {
-                                Text("+", fontWeight = FontWeight.Black, color = Color.White)
+                                Text("+", fontWeight = FontWeight.Black, color = PrimaryTextColor)
                             }
                         }
                     }
                     Text(
-                        text = "🕒 موعد التجديد القادم: ${lineRealSchedule.nextRenewalDateAr} (${lineRealSchedule.countdownLabelAr})",
+                        text = "موعد التجديد القادم: ${lineRealSchedule.nextRenewalDateAr} (${lineRealSchedule.countdownLabelAr})",
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         color = Cyan300
                     )
                     Text(
-                        text = "🔔 تذكير قبل التجديد بـ 48 ساعة: ${lineRealSchedule.next48hReminderDateAr}",
+                        text = "تذكير قبل التجديد بـ 48 ساعة: ${lineRealSchedule.next48hReminderDateAr}",
                         fontSize = 10.sp,
                         color = Amber300,
                         fontWeight = FontWeight.Bold
@@ -2598,7 +2612,7 @@ fun LineFormModal(
                         Text(
                             text = "المشتركون على هذا الخط: ${lineSubs.size} مشترك",
                             fontSize = 11.sp,
-                            color = Color.White,
+                            color = PrimaryTextColor,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
@@ -2724,7 +2738,7 @@ fun ApkAndCodeGuideModal(
                                 text = "أكواد المشروع واستخراج وتوقيع الـ APK",
                                 fontWeight = FontWeight.Black,
                                 fontSize = 15.sp,
-                                color = Color.White
+                                color = PrimaryTextColor
                             )
                             Text(
                                 text = "MainActivity.java • AndroidManifest.xml • خطوات البناء والتوقيع",
@@ -3100,56 +3114,67 @@ fun ConfirmActionModal(
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .border(1.dp, Slate700, RoundedCornerShape(20.dp)),
-            shape = RoundedCornerShape(20.dp),
-            color = Slate900
+                .border(1.dp, BankingHairline, RoundedCornerShape(22.dp)),
+            shape = RoundedCornerShape(22.dp),
+            color = Slate900,
+            shadowElevation = 6.dp
         ) {
             Column(
-                modifier = Modifier.padding(20.dp),
+                modifier = Modifier.padding(22.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Box(
                     modifier = Modifier
-                        .size(44.dp)
-                        .background(Rose500.copy(alpha = 0.2f), CircleShape),
+                        .size(48.dp)
+                        .background(Rose950, CircleShape)
+                        .border(1.dp, Rose500.copy(alpha = 0.35f), CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Default.Warning,
                         contentDescription = "تحذير",
-                        tint = Rose400
+                        tint = Rose600
                     )
                 }
                 Text(
                     text = state.title,
                     fontWeight = FontWeight.Black,
-                    fontSize = 15.sp,
-                    color = Color.White
+                    fontSize = 16.sp,
+                    color = PrimaryTextColor,
+                    textAlign = TextAlign.Center
                 )
                 Text(
                     text = state.message,
-                    fontSize = 12.sp,
-                    color = Slate300,
+                    fontSize = 13.sp,
+                    color = Slate400,
                     textAlign = TextAlign.Center
                 )
                 Row(
-                    modifier = Modifier.padding(top = 6.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 6.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     OutlinedButton(
                         onClick = onDismiss,
-                        shape = RoundedCornerShape(12.dp),
-                        border = BorderStroke(1.dp, Slate700),
-                        modifier = Modifier.testTag("btn_confirm_cancel")
+                        shape = RoundedCornerShape(14.dp),
+                        border = BorderStroke(1.dp, BankingHairline),
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 48.dp)
+                            .testTag("btn_confirm_cancel")
                     ) {
-                        Text("إلغاء", color = Slate300)
+                        Text("إلغاء", color = Slate300, fontWeight = FontWeight.Bold)
                     }
                     Button(
                         onClick = state.onConfirm,
                         colors = ButtonDefaults.buttonColors(containerColor = Rose600),
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.testTag("btn_confirm_ok")
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 48.dp)
+                            .testTag("btn_confirm_ok")
                     ) {
                         Text("تأكيد", fontWeight = FontWeight.Black, color = Color.White)
                     }
@@ -3219,7 +3244,7 @@ fun ActivityLogModal(
                                 text = if (isEnglish) "Activity & Operation Log" else "سجل النشاطات والعمليات",
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.Black,
-                                color = Color.White
+                                color = PrimaryTextColor
                             )
                             Text(
                                 text = if (isEnglish) "Recent operations with timestamps" else "آخر التغييرات والعمليات المسجلة بالتاريخ والوقت",
@@ -3350,7 +3375,7 @@ fun ActivityLogModal(
                                             text = item.title,
                                             fontSize = 12.sp,
                                             fontWeight = FontWeight.Black,
-                                            color = Color.White
+                                            color = PrimaryTextColor
                                         )
                                         Text(
                                             text = item.details,
@@ -3381,7 +3406,6 @@ fun ActivityLogModal(
  * نافذة إعدادات التطبيق الشاملة (تبويب الإعدادات الرئيسي)
  * تحتوي على: وضع القراءة فقط، النسخ الاحتياطي التلقائي للسحابة، القفل بالبصمة، اللغة، صيغة الرسائل والكاش، وسجل النشاطات.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SettingsModal(
     settings: AppSettings,
@@ -3397,7 +3421,6 @@ fun SettingsModal(
     onOpenActivityLog: () -> Unit,
     onOpenCloudAccount: () -> Unit,
     onOpenBackupRestore: () -> Unit,
-    onDownloadLatestApk: () -> Unit = {},
     onClearAllData: () -> Unit
 ) {
     val isEnglish = settings.language == "en"
@@ -3406,226 +3429,184 @@ fun SettingsModal(
     var whatsappTplInput by remember(settings.msgTemplate) {
         mutableStateOf(settings.msgTemplate.ifBlank { AppSettings.DEFAULT_REMINDER_TEMPLATE })
     }
-    val currentDateFormatted = remember {
-        SimpleDateFormat("EEEE d MMMM yyyy - hh:mm a", Locale("ar")).format(Date())
-    }
 
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
         Surface(
-            modifier = Modifier
-                .fillMaxWidth(0.98f)
-                .heightIn(max = 720.dp)
-                .border(1.dp, BankingHairline, RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 22.dp, bottomEnd = 22.dp)),
-            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 22.dp, bottomEnd = 22.dp),
-            color = Slate900
+            modifier = Modifier.fillMaxSize(),
+            color = Slate950
         ) {
             Column(
                 modifier = Modifier
-                    .padding(16.dp)
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                    .fillMaxSize()
+                    .statusBarsPadding()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                // Drag Handle Pill for Mobile Bottom Sheet
-                Box(
-                    modifier = Modifier.fillMaxWidth(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .width(42.dp)
-                            .height(4.dp)
-                            .background(Gold400.copy(alpha = 0.45f), RoundedCornerShape(50))
-                    )
-                }
-
-                // Header
+                // Top Bar: "الإعدادات" on Start, Back Button on End (matching WA0226)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    Text(
+                        text = if (isEnglish) "Settings" else "الإعدادات",
+                        fontWeight = FontWeight.Black,
+                        fontSize = 22.sp,
+                        color = PrimaryTextColor
+                    )
+                    Surface(
+                        onClick = onDismiss,
+                        color = Slate900,
+                        shape = RoundedCornerShape(14.dp),
+                        border = BorderStroke(1.dp, BankingHairline),
+                        shadowElevation = 1.dp,
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("btn_close_settings_modal")
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(42.dp)
-                                .background(Gold500.copy(alpha = 0.18f), RoundedCornerShape(12.dp))
-                                .border(1.dp, Gold400.copy(alpha = 0.45f), RoundedCornerShape(12.dp)),
-                            contentAlignment = Alignment.Center
-                        ) {
+                        Box(contentAlignment = Alignment.Center) {
                             Icon(
-                                imageVector = Icons.Default.Tune,
-                                contentDescription = "الإعدادات",
-                                tint = Gold400
+                                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                                contentDescription = if (isEnglish) "Back" else "رجوع",
+                                tint = PrimaryTextColor,
+                                modifier = Modifier.size(22.dp)
                             )
                         }
-                        Column {
-                            Text(
-                                text = if (isEnglish) "We Gold Settings" else "إعدادات تطبيق We Gold",
-                                fontWeight = FontWeight.ExtraBold,
-                                fontSize = 16.sp,
-                                color = PrimaryTextColor
-                            )
-                            Text(
-                                text = "📅 $currentDateFormatted",
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = Gold300
-                            )
-                        }
-                    }
-                    IconButton(onClick = onDismiss, modifier = Modifier.testTag("btn_close_settings_modal")) {
-                        Icon(imageVector = Icons.Default.Close, contentDescription = "إغلاق", tint = Slate400)
                     }
                 }
 
-                HorizontalDivider(color = Slate800)
-
-                // 0. 🎨 قسم نظام الثيم المزدوج (ليلي ذهبي + نهاري نظيف) وألوان الواجهة
-                SettingsSectionHeader(
-                    title = if (isEnglish) "1. Dual Theme System & Colors" else "1. نظام الثيم المزدوج وألوان الواجهة",
-                    subtitle = if (isEnglish) "Switch between Midnight Gold & Clean Light mode" else "التبديل بين الليلي الذهبي الفاخر والنهاري النظيف وألوان الثيم"
-                )
-
+                // Card 1: المظهر (الوضع الليلي + 5 دوائر ألوان)
                 Surface(
-                    color = Slate950,
-                    shape = RoundedCornerShape(14.dp),
+                    color = Slate900,
+                    shape = RoundedCornerShape(20.dp),
                     border = BorderStroke(1.dp, BankingHairline),
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("settings_theme_picker_card")
                 ) {
                     Column(
-                        modifier = Modifier.padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
-                        // Light / Dark Mode Instant Switch Row
+                        Text(
+                            text = if (isEnglish) "Appearance" else "المظهر",
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Black,
+                            color = PrimaryTextColor
+                        )
+
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = if (isLightThemeMode) "☀️ الوضع النهاري النظيف (Clean Light)" else "🌙 الوضع الليلي الذهبي الفاخر (Midnight & Gold)",
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    color = Gold300
-                                )
-                                Text(
-                                    text = "اضغط للتبديل الفوري بين الوضع الليلي والنهاري وحفظ الاختيار تلقائياً",
-                                    fontSize = 10.sp,
-                                    color = Slate400
-                                )
-                            }
-                            Surface(
-                                onClick = { toggleLightDarkThemeMode(context) },
-                                color = Gold500.copy(alpha = 0.2f),
-                                shape = RoundedCornerShape(50),
-                                border = BorderStroke(1.dp, Gold400),
-                                modifier = Modifier.testTag("btn_settings_toggle_light_dark")
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                modifier = Modifier.weight(1f)
                             ) {
-                                Text(
-                                    text = if (isLightThemeMode) "تفعيل الليلي 🌙" else "تفعيل النهاري ☀️",
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Gold300,
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                                )
+                                Surface(
+                                    color = Slate800,
+                                    shape = RoundedCornerShape(12.dp),
+                                    modifier = Modifier.size(40.dp)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            imageVector = if (isLightThemeMode) Icons.Default.WbSunny else Icons.Default.DarkMode,
+                                            contentDescription = null,
+                                            tint = PrimaryTextColor,
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                    }
+                                }
+                                Column {
+                                    Text(
+                                        text = if (isEnglish) "Dark Mode" else "الوضع الليلي",
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = PrimaryTextColor
+                                    )
+                                    Text(
+                                        text = if (isEnglish) "Switch between light & dark mode" else "تبديل بين الليلي والنهاري",
+                                        fontSize = 11.sp,
+                                        color = Slate400
+                                    )
+                                }
                             }
+
+                            Switch(
+                                checked = !isLightThemeMode,
+                                onCheckedChange = { toggleLightDarkThemeMode(context) },
+                                colors = SwitchDefaults.colors(
+                                    checkedThumbColor = Color.White,
+                                    checkedTrackColor = PrimaryAccent,
+                                    uncheckedThumbColor = Color.White,
+                                    uncheckedTrackColor = Slate700,
+                                    uncheckedBorderColor = Color.Transparent
+                                ),
+                                modifier = Modifier.testTag("btn_settings_toggle_light_dark")
+                            )
                         }
 
-                        HorizontalDivider(color = Slate800)
+                        HorizontalDivider(color = BankingHairline)
 
+                        // Circular Color Swatches Row (no emojis, crisp ring on selected)
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = if (isEnglish) "Active Theme:" else "الثيم اللوني الحالي:",
-                                fontSize = 11.sp,
+                                text = if (isEnglish) "Theme Color" else "لون التطبيق",
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = Slate400
                             )
-                            Text(
-                                text = "${activePreset.badgeEmoji} ${if (isEnglish) activePreset.titleEn else activePreset.titleAr}",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = activePreset.previewPrimary
-                            )
-                        }
-
-                        FlowRow(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            AppColorThemePreset.entries.forEach { preset ->
-                                val isSelected = activePreset == preset
-                                val labelText = if (isEnglish) preset.titleEn else preset.titleAr
-                                Surface(
-                                    onClick = {
-                                        applyAppColorThemePreset(preset, context)
-                                        Toast.makeText(
-                                            context,
-                                            if (isEnglish) "Theme switched to ${preset.titleEn}" else "تم تغيير لون الواجهة إلى: ${preset.titleAr}",
-                                            Toast.LENGTH_SHORT
-                                        ).show()
-                                    },
-                                    color = if (isSelected) preset.previewPrimary.copy(alpha = 0.18f) else Slate900,
-                                    shape = RoundedCornerShape(12.dp),
-                                    border = BorderStroke(
-                                        width = if (isSelected) 1.5.dp else 1.dp,
-                                        color = if (isSelected) preset.previewPrimary else Slate700
-                                    ),
-                                    modifier = Modifier
-                                        .heightIn(min = 48.dp)
-                                        .testTag("settings_theme_preset_${preset.id}")
-                                ) {
-                                    Row(
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                AppColorThemePreset.entries.forEach { preset ->
+                                    val isSelected = activePreset == preset
+                                    val labelText = if (isEnglish) preset.titleEn else preset.titleAr
+                                    Box(
+                                        modifier = Modifier
+                                            .size(42.dp)
+                                            .clip(CircleShape)
+                                            .clickable {
+                                                applyAppColorThemePreset(preset, context)
+                                                Toast.makeText(
+                                                    context,
+                                                    if (isEnglish) "Theme switched to ${preset.titleEn}" else "تم تغيير لون الواجهة إلى: ${preset.titleAr}",
+                                                    Toast.LENGTH_SHORT
+                                                ).show()
+                                            }
+                                            .testTag("settings_theme_preset_${preset.id}"),
+                                        contentAlignment = Alignment.Center
                                     ) {
                                         Box(
                                             modifier = Modifier
-                                                .size(24.dp)
-                                                .clip(CircleShape)
-                                                .background(
-                                                    Brush.linearGradient(
-                                                        listOf(preset.previewPrimary, preset.previewSecondary)
-                                                    )
-                                                )
-                                                .border(
-                                                    width = if (isSelected) 1.5.dp else 0.5.dp,
-                                                    color = if (isSelected) Color.White else Color.White.copy(alpha = 0.25f),
-                                                    shape = CircleShape
+                                                .size(if (isSelected) 38.dp else 32.dp)
+                                                .then(
+                                                    if (isSelected) {
+                                                        Modifier.border(2.dp, preset.previewPrimary.copy(alpha = 0.45f), CircleShape)
+                                                    } else {
+                                                        Modifier
+                                                    }
                                                 ),
                                             contentAlignment = Alignment.Center
                                         ) {
-                                            if (isSelected) {
-                                                Icon(
-                                                    imageVector = Icons.Default.Check,
-                                                    contentDescription = labelText,
-                                                    tint = Slate950,
-                                                    modifier = Modifier.size(14.dp)
-                                                )
-                                            }
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(30.dp)
+                                                    .clip(CircleShape)
+                                                    .background(preset.previewPrimary)
+                                            )
                                         }
-                                        Text(
-                                            text = labelText,
-                                            fontSize = 11.sp,
-                                            fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Bold,
-                                            color = if (isSelected) PrimaryTextColor else Slate300,
-                                            maxLines = 1,
-                                            softWrap = false
-                                        )
                                     }
                                 }
                             }
@@ -3633,76 +3614,64 @@ fun SettingsModal(
                     }
                 }
 
-                // 2. 💬 قسم قالب رسالة تذكير الواتساب الذكي وإعدادات فودافون كاش
-                SettingsSectionHeader(
-                    title = if (isEnglish) "2. Smart WhatsApp Template & Cash" else "2. قالب رسالة الواتساب وفودافون كاش",
-                    subtitle = if (isEnglish) "Customize the WhatsApp reminder template & cash numbers" else "تعديل قالب رسالة تذكير الواتساب وحفظه + أرقام الكاش"
-                )
-
+                // Card 2: رسالة تذكير واتساب + حفظ + استعادة الافتراضي + أرقام فودافون كاش وإنستاباي
                 Surface(
-                    color = Slate950,
-                    shape = RoundedCornerShape(14.dp),
+                    color = Slate900,
+                    shape = RoundedCornerShape(20.dp),
                     border = BorderStroke(1.dp, BankingHairline),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
-                        modifier = Modifier.padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Text(
-                            text = "قالب رسالة تذكير الواتساب السريع:",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Gold300
+                            text = if (isEnglish) "WhatsApp Reminder Template" else "رسالة تذكير واتساب",
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Black,
+                            color = PrimaryTextColor
                         )
+
                         OutlinedTextField(
                             value = whatsappTplInput,
                             onValueChange = { whatsappTplInput = it },
                             minLines = 3,
                             maxLines = 5,
+                            shape = RoundedCornerShape(14.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .testTag("input_settings_whatsapp_template"),
                             colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = Gold400,
-                                unfocusedBorderColor = Slate700,
-                                focusedContainerColor = Slate900,
-                                unfocusedContainerColor = Slate900
+                                focusedBorderColor = PrimaryAccent,
+                                unfocusedBorderColor = BankingHairline,
+                                focusedContainerColor = Slate950,
+                                unfocusedContainerColor = Slate950,
+                                focusedTextColor = PrimaryTextColor,
+                                unfocusedTextColor = PrimaryTextColor
                             )
                         )
+
                         Text(
-                            text = "الرموز التلقائية: {الاسم} • {المبلغ} • {الرقم}",
-                            fontSize = 10.sp,
+                            text = if (isEnglish) {
+                                "Variables: {الاسم} • {المبلغ} • {الرقم}"
+                            } else {
+                                "الرموز التلقائية: {الاسم} • {المبلغ} • {الرقم}"
+                            },
+                            fontSize = 11.sp,
                             color = Slate400
                         )
+
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Surface(
-                                onClick = {
-                                    whatsappTplInput = AppSettings.DEFAULT_REMINDER_TEMPLATE
-                                },
-                                color = Slate900,
-                                shape = RoundedCornerShape(10.dp),
-                                border = BorderStroke(1.dp, Slate700)
-                            ) {
-                                Text(
-                                    text = "↺ استعادة القالب الافتراضي",
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Slate300,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
-                                )
-                            }
-
                             Button(
                                 onClick = {
                                     onSaveWhatsAppTemplate(whatsappTplInput)
                                     Toast.makeText(
                                         context,
-                                        "تم حفظ قالب رسالة الواتساب بنجاح ✓",
+                                        if (isEnglish) "Template saved" else "تم حفظ قالب رسالة الواتساب بنجاح",
                                         Toast.LENGTH_SHORT
                                     ).show()
                                 },
@@ -3710,236 +3679,159 @@ fun SettingsModal(
                                     containerColor = Emerald600,
                                     contentColor = Color.White
                                 ),
-                                shape = RoundedCornerShape(10.dp),
-                                modifier = Modifier.testTag("btn_save_whatsapp_template_settings")
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 48.dp)
+                                    .testTag("btn_save_whatsapp_template_settings")
                             ) {
                                 Text(
-                                    text = "حفظ القالب ✓",
-                                    fontSize = 11.sp,
+                                    text = if (isEnglish) "Save Template" else "حفظ القالب",
+                                    fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold
                                 )
                             }
+
+                            Surface(
+                                onClick = {
+                                    whatsappTplInput = AppSettings.DEFAULT_REMINDER_TEMPLATE
+                                },
+                                color = PrimaryAccentSoft,
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 48.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Text(
+                                        text = if (isEnglish) "Restore Default" else "استعادة الافتراضي",
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = PrimaryAccent
+                                    )
+                                }
+                            }
                         }
+
+                        HorizontalDivider(color = BankingHairline)
+
+                        SettingsGroupedRow(
+                            title = if (isEnglish) "Vodafone Cash, Instapay & Templates" else "أرقام فودافون كاش وإنستاباي وصيغ الرسائل",
+                            subtitle = if (isEnglish) "Edit wallet numbers & message formats" else "رقم الكاش وحساب إنستاباي ونص الكشف للمشتركين",
+                            icon = Icons.Default.Payments,
+                            iconTint = Slate300,
+                            onClick = {
+                                onDismiss()
+                                onOpenMsgSettings()
+                            }
+                        )
                     }
                 }
 
-                SettingsRowButton(
-                    text = if (isEnglish) "Vodafone Cash Numbers & All Templates" else "أرقام فودافون كاش وجميع صيغ الرسائل",
-                    subtitle = if (isEnglish) "Edit payment cash numbers & copied summary format" else "تعديل رقم فودافون كاش ونص الكشف المنسوخ للمشتركين",
-                    icon = Icons.Default.Tune,
-                    accentColor = Amber300,
-                    onClick = {
-                        onDismiss()
-                        onOpenMsgSettings()
-                    }
-                )
-
-                // 3. 🛡️ قسم الأمان ووضع العرض واللغة (Security, Language & View Control)
-                SettingsSectionHeader(
-                    title = if (isEnglish) "3. Security & View Control 🛡️" else "3. الأمان، وضع العرض واللغة 🛡️",
-                    subtitle = if (isEnglish) "Fingerprint protection, view-only safety, and app language" else "حماية البصمة، تفعيل القراءة فقط لمنع الأخطاء، ولغة التطبيق"
-                )
-
+                // Card 3: الأمان واللغة
                 Surface(
-                    color = Slate950,
-                    shape = RoundedCornerShape(14.dp),
-                    border = BorderStroke(1.dp, Slate800),
+                    color = Slate900,
+                    shape = RoundedCornerShape(20.dp),
+                    border = BorderStroke(1.dp, BankingHairline),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
-                        modifier = Modifier.padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        // Read-Only Toggle
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(34.dp)
-                                        .background(if (settings.isReadOnlyMode) Gold500.copy(alpha = 0.25f) else Slate800, CircleShape),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(if (settings.isReadOnlyMode) "👁️" else "✏️", fontSize = 16.sp)
-                                }
-                                Column {
-                                    Text(
-                                        text = if (isEnglish) "View-Only Mode (Read Only)" else "وضع العرض (القراءة فقط)",
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.Black,
-                                        color = if (settings.isReadOnlyMode) Gold300 else Color.White
-                                    )
-                                    Text(
-                                        text = if (isEnglish) "Hide edit & delete buttons to prevent accidents" else "إخفاء أزرار الحذف والتعديل لتقليل الأخطاء غير المقصودة",
-                                        fontSize = 10.sp,
-                                        color = Slate400
-                                    )
-                                }
-                            }
+                        Text(
+                            text = if (isEnglish) "Security & Language" else "الأمان واللغة",
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Black,
+                            color = PrimaryTextColor
+                        )
 
-                            Switch(
-                                checked = settings.isReadOnlyMode,
-                                onCheckedChange = { onToggleReadOnlyMode() },
-                                colors = SwitchDefaults.colors(
-                                    checkedThumbColor = Color.White,
-                                    checkedTrackColor = Gold500,
-                                    uncheckedThumbColor = Slate400,
-                                    uncheckedTrackColor = Slate800
-                                ),
-                                modifier = Modifier.testTag("switch_read_only_mode")
-                            )
-                        }
+                        SettingsSwitchRow(
+                            title = if (isEnglish) "View Mode (Read Only)" else "وضع العرض (قراءة فقط)",
+                            subtitle = if (isEnglish) "Hides delete and edit actions" else "يخفي أزرار الحذف والتعديل",
+                            icon = Icons.Default.Lock,
+                            iconTint = Slate300,
+                            checked = settings.isReadOnlyMode,
+                            onCheckedChange = { onToggleReadOnlyMode() },
+                            testTag = "switch_read_only_mode"
+                        )
 
-                        HorizontalDivider(color = Slate800.copy(alpha = 0.6f))
+                        HorizontalDivider(color = BankingHairline)
 
-                        // Biometric Lock Toggle
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(34.dp)
-                                        .background(if (settings.isBiometricEnabled) Amber500.copy(alpha = 0.25f) else Slate800, CircleShape),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(if (settings.isBiometricEnabled) "🔒" else "🔓", fontSize = 16.sp)
-                                }
-                                Column {
-                                    Text(
-                                        text = if (isEnglish) "Fingerprint Lock (Biometric)" else "قفل البرنامج بالبصمة (Biometric Lock)",
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.Black,
-                                        color = if (settings.isBiometricEnabled) Amber300 else Color.White
-                                    )
-                                    Text(
-                                        text = if (isEnglish) "Require fingerprint upon opening the app" else "مطالبة بالبصمة أو رمز الجهاز عند فتح البرنامج",
-                                        fontSize = 10.sp,
-                                        color = Slate400
-                                    )
-                                }
-                            }
+                        SettingsSwitchRow(
+                            title = if (isEnglish) "Biometric Lock" else "القفل بالبصمة",
+                            subtitle = if (isEnglish) "Require unlock when opening app" else "عند فتح التطبيق",
+                            icon = Icons.Default.Fingerprint,
+                            iconTint = Slate300,
+                            checked = settings.isBiometricEnabled,
+                            onCheckedChange = { onToggleBiometric() },
+                            testTag = "switch_biometric_lock_settings"
+                        )
 
-                            Switch(
-                                checked = settings.isBiometricEnabled,
-                                onCheckedChange = { onToggleBiometric() },
-                                colors = SwitchDefaults.colors(
-                                    checkedThumbColor = Color.White,
-                                    checkedTrackColor = Amber500,
-                                    uncheckedThumbColor = Slate400,
-                                    uncheckedTrackColor = Slate800
-                                ),
-                                modifier = Modifier.testTag("switch_biometric_lock_settings")
-                            )
-                        }
+                        HorizontalDivider(color = BankingHairline)
+
+                        SettingsGroupedRow(
+                            title = if (isEnglish) "Language: English" else "اللغة: العربية",
+                            subtitle = if (isEnglish) "التبديل إلى العربية" else "التبديل إلى English",
+                            icon = Icons.Default.Language,
+                            iconTint = PrimaryAccent,
+                            onClick = onToggleLanguage
+                        )
                     }
                 }
 
-                // Language Button
-                SettingsRowButton(
-                    text = if (isEnglish) "Current Language: English (Switch to Arabic)" else "اللغة الحالية: العربية (Switch to English) 🌐",
-                    subtitle = if (isEnglish) "Toggle app interface language & layout orientation" else "تغيير لغة اتجاه واجهة التطبيق ديناميكياً (RTL / LTR)",
-                    icon = Icons.Default.Language,
-                    accentColor = Indigo300,
-                    onClick = onToggleLanguage
-                )
-
-                // 4. ☁️ قسم النسخ الاحتياطي والمزامنة السحابية (Cloud Sync & Backup)
-                SettingsSectionHeader(
-                    title = if (isEnglish) "4. Cloud Backup & Sync ☁️" else "4. النسخ الاحتياطي والمزامنة السحابية ☁️",
-                    subtitle = if (isEnglish) "Firebase auto sync and JSON file backup/restore" else "مزامنة تلقائية في السحابة واستيراد/تصدير الملفات"
-                )
-
+                // Card 4: النسخ الاحتياطي (Firebase التلقائي، تسجيل الدخول واستعادة البيانات، JSON)
                 Surface(
-                    color = Slate950,
-                    shape = RoundedCornerShape(14.dp),
-                    border = BorderStroke(1.dp, Slate800),
+                    color = Slate900,
+                    shape = RoundedCornerShape(20.dp),
+                    border = BorderStroke(1.dp, BankingHairline),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
-                        modifier = Modifier.padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        // Auto Firebase Cloud Backup Toggle
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(34.dp)
-                                        .background(Cyan500.copy(alpha = 0.2f), CircleShape),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text("☁️", fontSize = 16.sp)
-                                }
-                                Column {
-                                    Text(
-                                        text = if (isEnglish) "Firebase Auto Cloud Backup" else "النسخ الاحتياطي التلقائي لـ Firebase",
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.Black,
-                                        color = Cyan300
-                                    )
-                                    Text(
-                                        text = if (isEnglish) "Sync changes automatically to cloud database" else "حفظ ومزامنة أي تغيير فوراً لمنع ضياع بيانات المشتركين",
-                                        fontSize = 10.sp,
-                                        color = Slate400
-                                    )
-                                }
-                            }
+                        Text(
+                            text = if (isEnglish) "Backup & Cloud Sync" else "النسخ الاحتياطي",
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Black,
+                            color = PrimaryTextColor
+                        )
 
-                            Switch(
-                                checked = settings.isAutoCloudBackupEnabled,
-                                onCheckedChange = { onToggleAutoCloudBackup() },
-                                colors = SwitchDefaults.colors(
-                                    checkedThumbColor = Color.White,
-                                    checkedTrackColor = Cyan500,
-                                    uncheckedThumbColor = Slate400,
-                                    uncheckedTrackColor = Slate800
-                                ),
-                                modifier = Modifier.testTag("switch_auto_cloud_backup")
-                            )
-                        }
-
-                        HorizontalDivider(color = Slate800.copy(alpha = 0.6f))
-
-                        // Cloud Account Button
-                        SettingsRowButton(
-                            text = if (isSignedIn) "الحساب السحابي ($userEmailOrPhone) 🔑" else "تسجيل الدخول واستعادة البيانات 🔑",
-                            subtitle = if (isEnglish) "Manage Google account link & cloud restore" else "إدارة حساب السحابة، المزامنة اليدوية وإرجاع البيانات",
+                        SettingsSwitchRow(
+                            title = if (isEnglish) "Firebase Auto Backup" else "النسخ الاحتياطي التلقائي لـ Firebase",
+                            subtitle = if (isEnglish) "Sync changes automatically to cloud" else "مزامنة فورية تلقائية لمنع ضياع البيانات",
                             icon = Icons.Default.CloudDone,
-                            accentColor = Emerald400,
+                            iconTint = Cyan400,
+                            checked = settings.isAutoCloudBackupEnabled,
+                            onCheckedChange = { onToggleAutoCloudBackup() },
+                            testTag = "switch_auto_cloud_backup"
+                        )
+
+                        HorizontalDivider(color = BankingHairline)
+
+                        SettingsGroupedRow(
+                            title = if (isSignedIn) {
+                                if (isEnglish) "Cloud Account ($userEmailOrPhone)" else "الحساب السحابي ($userEmailOrPhone)"
+                            } else {
+                                if (isEnglish) "Sign In & Restore Data" else "تسجيل الدخول واستعادة البيانات"
+                            },
+                            subtitle = if (isEnglish) "Manage Google account & cloud restore" else "إدارة الحساب السحابي واسترجاع النسخة",
+                            icon = Icons.Default.CloudUpload,
+                            iconTint = Emerald600,
                             onClick = {
                                 onDismiss()
                                 onOpenCloudAccount()
                             }
                         )
 
-                        // JSON Backup Button
-                        SettingsRowButton(
-                            text = if (isEnglish) "JSON File Backup & Restore" else "نسخ احتياطي واستعادة ملف JSON 📂",
-                            subtitle = if (isEnglish) "Export or import full database file locally" else "تصدير أو استيراد ملف الداتا الكامل محلياً على جهازك",
+                        HorizontalDivider(color = BankingHairline)
+
+                        SettingsGroupedRow(
+                            title = if (isEnglish) "JSON Backup & Restore" else "نسخ احتياطي JSON",
+                            subtitle = if (isEnglish) "Export or import full local backup" else "تصدير أو استيراد ملف البيانات محليًا",
                             icon = Icons.Default.Storage,
-                            accentColor = Blue400,
+                            iconTint = PrimaryAccent,
                             onClick = {
                                 onDismiss()
                                 onOpenBackupRestore()
@@ -3948,75 +3840,79 @@ fun SettingsModal(
                     }
                 }
 
-                // 5. 📋 قسم سجل النشاطات وإدارة البيانات (Activities & Data Management)
-                SettingsSectionHeader(
-                    title = if (isEnglish) "5. Activities & Data Management 📋" else "5. سجل النشاطات وإدارة البيانات 📋",
-                    subtitle = if (isEnglish) "Review operation logs or reset database" else "عرض قائمة التغييرات مع طابع زمني أو تصفير البيانات"
-                )
-
-                SettingsRowButton(
-                    text = if (isEnglish) "Activity Log 📋" else "سجل النشاطات والعمليات 📋",
-                    subtitle = if (isEnglish) "View all recent operations with precise timestamps" else "عرض آخر التعديلات وعمليات السداد مع التوقيت بالدقيقة",
-                    icon = Icons.Default.Category,
-                    accentColor = Cyan400,
-                    onClick = {
-                        onDismiss()
-                        onOpenActivityLog()
+                // Card 5: سجل النشاطات
+                Surface(
+                    color = Slate900,
+                    shape = RoundedCornerShape(20.dp),
+                    border = BorderStroke(1.dp, BankingHairline),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        SettingsGroupedRow(
+                            title = if (isEnglish) "Activity Log" else "سجل النشاطات والعمليات",
+                            subtitle = if (isEnglish) "Recent operations with timestamps" else "عرض آخر التعديلات وعمليات السداد بالتوقيت",
+                            icon = Icons.Default.History,
+                            iconTint = Cyan400,
+                            onClick = {
+                                onDismiss()
+                                onOpenActivityLog()
+                            }
+                        )
                     }
-                )
+                }
 
-                OutlinedButton(
+                // Reset Button at bottom (Red)
+                Surface(
                     onClick = {
                         onDismiss()
                         onClearAllData()
                     },
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Rose400),
-                    shape = RoundedCornerShape(12.dp),
-                    border = BorderStroke(1.dp, Rose500.copy(alpha = 0.5f))
+                    color = Rose950,
+                    shape = RoundedCornerShape(16.dp),
+                    border = BorderStroke(1.dp, Rose500.copy(alpha = 0.35f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 52.dp)
+                        .testTag("btn_settings_clear_all_data")
                 ) {
-                    Text(
-                        text = if (isEnglish) "Clear Database & Start Fresh 🗑️" else "بدء البرنامج فارغاً (تصفير الكل) 🗑️",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Black
-                    )
+                    Row(
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Delete,
+                            contentDescription = null,
+                            tint = Rose600,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = if (isEnglish) "Start Empty (Reset All Data)" else "بدء البرنامج فارغًا (تصفير الكل)",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Black,
+                            color = Rose600
+                        )
+                    }
                 }
 
-                // 6. 📲 قسم التحديث ومعلومات التطبيق (App Updates & Info)
-                SettingsSectionHeader(
-                    title = if (isEnglish) "6. App Updates & Info 📲" else "6. التحديث ومعلومات التطبيق 📲",
-                    subtitle = if (isEnglish) "Download direct APK update & app details" else "تحميل التحديث الجديد وحقوق تطوير وتصميم البرنامج"
-                )
-
-                SettingsRowButton(
-                    text = if (isEnglish) "Download Latest APK Update 📲" else "تحميل وتحديث التطبيق (APK بأحدث إصدار) 📲",
-                    subtitle = if (isEnglish) "Download direct app installer APK to your phone" else "تنزيل ملف الـ APK المباشر على هاتفك لتثبيت الإصدار الأخير",
-                    icon = Icons.Default.Android,
-                    accentColor = Emerald400,
-                    onClick = {
-                        onDownloadLatestApk()
-                    }
-                )
-
-                HorizontalDivider(color = Slate800)
-
-                // Designer Copyright Footer
+                // Copyright Footer
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 4.dp),
+                        .padding(vertical = 8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     Text(
-                        text = "تصميم ابراهيم صبحي • جميع الحقوق محفوظة ©",
+                        text = "جميع الحقوق محفوظة • إبراهيم صبحي ©",
                         fontSize = 11.sp,
-                        fontWeight = FontWeight.Black,
-                        color = Gold300
+                        fontWeight = FontWeight.Bold,
+                        color = PrimaryAccent
                     )
                     Text(
-                        text = "We Gold — Designed & Developed by Ebrahim Sobhy",
-                        fontSize = 9.sp,
+                        text = "We Gold • Designed & Developed by Ebrahim Sobhy",
+                        fontSize = 10.sp,
                         color = Slate400
                     )
                 }
@@ -4026,75 +3922,135 @@ fun SettingsModal(
 }
 
 @Composable
-private fun SettingsSectionHeader(
+private fun SettingsSwitchRow(
     title: String,
-    subtitle: String
+    subtitle: String,
+    icon: ImageVector,
+    iconTint: Color,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    testTag: String
 ) {
-    Column(
-        modifier = Modifier.padding(top = 4.dp),
-        verticalArrangement = Arrangement.spacedBy(1.dp)
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(
-            text = title,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Black,
-            color = Cyan300,
-            maxLines = 1,
-            softWrap = false
-        )
-        Text(
-            text = subtitle,
-            fontSize = 10.sp,
-            color = Slate400,
-            maxLines = 1,
-            softWrap = false
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.weight(1f)
+        ) {
+            Surface(
+                color = Slate800,
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.size(40.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = iconTint,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
+            Column {
+                Text(
+                    text = title,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = PrimaryTextColor
+                )
+                Text(
+                    text = subtitle,
+                    fontSize = 11.sp,
+                    color = Slate400
+                )
+            }
+        }
+
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = Color.White,
+                checkedTrackColor = PrimaryAccent,
+                uncheckedThumbColor = Color.White,
+                uncheckedTrackColor = Slate700,
+                uncheckedBorderColor = Color.Transparent
+            ),
+            modifier = Modifier.testTag(testTag)
         )
     }
 }
 
 @Composable
-private fun SettingsRowButton(
-    text: String,
+private fun SettingsGroupedRow(
+    title: String,
     subtitle: String,
     icon: ImageVector,
-    accentColor: Color,
+    iconTint: Color,
     onClick: () -> Unit
 ) {
     Surface(
         onClick = onClick,
-        color = Slate950,
+        color = Color.Transparent,
         shape = RoundedCornerShape(12.dp),
-        border = BorderStroke(1.dp, Slate800),
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.weight(1f)
+            ) {
+                Surface(
+                    color = Slate800,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.size(40.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = icon,
+                            contentDescription = null,
+                            tint = iconTint,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = title,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = PrimaryTextColor,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = subtitle,
+                        fontSize = 11.sp,
+                        color = Slate400,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
             Icon(
-                imageVector = icon,
-                contentDescription = text,
-                tint = accentColor,
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                contentDescription = null,
+                tint = Slate400,
                 modifier = Modifier.size(18.dp)
             )
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = text,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White,
-                    maxLines = 1,
-                    softWrap = false
-                )
-                Text(
-                    text = subtitle,
-                    fontSize = 10.sp,
-                    color = Slate400,
-                    maxLines = 1,
-                    softWrap = false
-                )
-            }
         }
     }
 }
